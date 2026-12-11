@@ -56,9 +56,4 @@ CHENNAI-EXPLORER/
 
 ---
 
-## 🚀 Publishing on GitHub Pages
 
-1. Ensure `https://github.com/yeshwanthguru/CHENNAI-EXPLORER` is set to **Public** under **Settings → General → Change repository visibility** (free GitHub Pages on personal accounts requires a public repository).
-2. Upload `index.html`, `manifest.json`, `service-worker.js`, `cumta-stops.json`, and `chennai-map.html` to the repository root (`/`).
-3. Go to **Settings → Pages**, select **Deploy from a branch**, pick `main` and `/ (root)`, and click **Save**.
-4. Open [https://yeshwanthguru.github.io/CHENNAI-EXPLORER/](https://yeshwanthguru.github.io/CHENNAI-EXPLORER/) on desktop or mobile to test routes, fare slabs, transit overlays, Tamil voice phrases, and local GPS tracking.
