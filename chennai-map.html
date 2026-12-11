@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d0b">
+  <title>Explore Chennai · Offline 2.5D Fallback</title>
+  <style>
+    :root{--bg:#090c0a;--panel:#171b18;--panel2:#202720;--ink:#f5f7f1;--muted:#9ca69c;--lime:#b8f34a;--coral:#ff8066;--aqua:#55d6d2;--line:#303a31}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% -10%,#22352a 0,#090c0a 48%);color:var(--ink);font:14px/1.4 system-ui,sans-serif}.shell{max-width:1180px;margin:auto;padding:18px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.brand{font-weight:900;font-size:24px}.brand b{color:var(--lime)}.meta{color:var(--muted);font-size:12px}button{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:var(--panel2);color:var(--ink);font-weight:700;cursor:pointer}button.lime{background:var(--lime);border-color:var(--lime);color:#10140e}.panel{background:#121613dd;border:1px solid var(--line);border-radius:22px;padding:14px}.map-wrap{position:relative;min-height:560px;overflow:hidden;background:#0d1611;border-radius:17px;border:1px solid #334538}.map{width:100%;height:560px;display:block}.water{fill:#15455a}.land{fill:#152018}.park{fill:#234324}.road{fill:none;stroke:#58655a;stroke-width:8;stroke-linecap:round}.route{fill:none;stroke:var(--lime);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}.coast{fill:none;stroke:#e7cf9b;stroke-width:5}.building{fill:#bd8c52;stroke:#f2d3a2;stroke-width:2}.building2{fill:#8e6844;stroke:#d9b27a;stroke-width:2}.label{fill:var(--ink);font-size:16px;font-weight:800;paint-order:stroke;stroke:#0d120e;stroke-width:6px}.pin{fill:var(--coral);stroke:#fff;stroke-width:3}.user{fill:var(--aqua);stroke:#fff;stroke-width:3}
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header class="top"><div><div class="brand">Explore <b>Chennai</b> · Offline Fallback</div><div class="meta">Zero-network 2.5D vector view</div></div><button class="lime" onclick="window.location.href='./index.html'">← Back to Live 3D Map</button></header>
+  <section class="panel"><div class="map-wrap">
+    <svg class="map" viewBox="0 0 900 560" role="img" aria-label="Offline Chennai map">
+      <path class="land" d="M0 0h900v560H0z"/><path class="water" d="M760 0h140v560H760z"/><path class="coast" d="M760 0C725 130 780 230 735 340s45 150 0 220"/>
+      <path class="park" d="M160 110l100-25 70 40-30 80-120 20-51-58zM390 360l130-35 70 55-52 85-152-15z"/>
+      <path class="road" d="M30 410C190 360 270 300 370 250s190-80 490-105"/><path class="road" d="M80 80C210 155 270 215 330 265s190 140 440 190"/>
+      <path class="route" d="M205 180C295 210 345 245 385 280s88 80 145 105 95 25 160 10"/>
+      <g><polygon class="building" points="178,155 205,141 232,155 205,171"/><polygon class="building2" points="178,155 205,171 205,200 178,185"/><polygon class="building" points="205,171 232,155 232,185 205,200"/><text class="label" x="138" y="130">Chennai Central</text></g>
+      <g><polygon class="building" points="420,205 456,188 492,205 456,222"/><polygon class="building2" points="420,205 456,222 456,260 420,242"/><polygon class="building" points="456,222 492,205 492,242 456,260"/><text class="label" x="406" y="180">Government Museum</text></g>
+      <g><polygon class="building" points="652,280 695,260 738,280 695,300"/><polygon class="building2" points="652,280 695,300 695,345 652,325"/><polygon class="building" points="695,300 738,280 738,325 695,345"/><text class="label" x="652" y="370">Marina Beach</text></g>
+      <circle class="pin" cx="705" cy="275" r="11"/><circle class="user" cx="510" cy="330" r="10"/>
+    </svg>
+  </div></section>
+</main>
+</body>
+</html>

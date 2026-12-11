@@ -1,0 +1,13 @@
+{
+  "source": "CUMTA GTFS / Chennai Unified Transit Seed",
+  "sourceUrl": "https://opendata.cumta.org/",
+  "fetchedAt": "bundled-2026-12",
+  "stops": [
+    {"id":"central-metro","nameEnglish":"Chennai Central","nameTamil":"சென்னை சென்ட்ரல்","line":"Blue Line","lat":13.0827,"lon":80.2757},
+    {"id":"egmore-metro","nameEnglish":"Egmore","nameTamil":"எழும்பூர்","line":"Green Line","lat":13.0732,"lon":80.2609},
+    {"id":"government-estate","nameEnglish":"Government Estate","nameTamil":"அரசு எஸ்டேட்","line":"Blue Line","lat":13.0685,"lon":80.2790},
+    {"id":"airport-metro","nameEnglish":"Airport","nameTamil":"விமான நிலையம்","line":"Blue Line","lat":12.9808,"lon":80.1642},
+    {"id":"tambaram-rail","nameEnglish":"Tambaram Suburban Rail","nameTamil":"தாம்பரம் ரயில் நிலையம்","line":"Suburban","lat":12.9259,"lon":80.1182},
+    {"id":"guindy-hub","nameEnglish":"Guindy Metro & Rail","nameTamil":"கிண்டி","line":"Blue / Suburban","lat":13.0082,"lon":80.2132}
+  ]
+}

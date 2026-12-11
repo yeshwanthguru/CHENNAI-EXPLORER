@@ -1,0 +1,2065 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<title>Explore Chennai · Commuter, Tourist &amp; City Companion</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #07090d;
+  --surface: rgba(16, 20, 28, 0.88);
+  --surface-solid: #10141c;
+  --surface-elevated: rgba(24, 30, 42, 0.95);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-bright: rgba(255, 255, 255, 0.18);
+  --ink: #f8fafc;
+  --muted: #94a3b8;
+  --lime: #c7f34b;
+  --lime-dim: rgba(199, 243, 75, 0.14);
+  --coral: #ff7a5c;
+  --coral-dim: rgba(255, 122, 92, 0.16);
+  --cyan: #38bdf8;
+  --cyan-dim: rgba(56, 189, 248, 0.15);
+  --amber: #fbbf24;
+  --radius-md: 12px;
+  --radius-sm: 9px;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+body.stylized-mode {
+  --bg: #130b2e;
+  --surface: rgba(26, 14, 62, 0.90);
+  --surface-solid: #160c38;
+  --surface-elevated: rgba(45, 22, 102, 0.96);
+  --border: rgba(168, 85, 247, 0.35);
+  --border-bright: rgba(34, 211, 238, 0.55);
+  --lime: #facc15;
+  --lime-dim: rgba(250, 204, 21, 0.18);
+}
+body.stylized-mode .hud-status-pill {
+  background: linear-gradient(90deg, rgba(126,34,206,0.92), rgba(14,116,144,0.92));
+  border-color: #facc15;
+  color: #fef08a;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 14px; line-height: 1.45; overflow: hidden; }
+.app { display: grid; grid-template-columns: 405px 1fr; height: 100vh; width: 100vw; position: relative; }
+.sidebar { background: var(--surface-solid); border-right: 1px solid var(--border); display: flex; flex-direction: column; height: 100vh; z-index: 10; box-shadow: 12px 0 40px rgba(0, 0, 0, 0.45); }
+.brand-bar { padding: 14px 16px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 8px; }
+.brand-title b { color: var(--lime); }
+.brand-pill { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 8px; border-radius: 99px; background: var(--lime-dim); color: var(--lime); border: 1px solid rgba(199,243,75,0.3); }
+.lang-toggle { background: rgba(255,255,255,0.06); border: 1px solid var(--border-bright); color: var(--ink); padding: 6px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.lang-toggle:hover { border-color: var(--lime); }
+.nav-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 9px 12px; border-bottom: 1px solid var(--border); background: rgba(0, 0, 0, 0.25); }
+.nav-tab { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 7px 4px; border-radius: var(--radius-sm); font-size: 11.5px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.nav-tab span.ico { font-size: 15px; line-height: 1; }
+.nav-tab:hover { color: var(--ink); background: rgba(255,255,255,0.04); }
+.nav-tab.active { background: var(--surface-elevated); color: var(--lime); border-color: var(--border-bright); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.drawer-body::-webkit-scrollbar { width: 5px; }
+.drawer-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+.tab-pane { display: none; flex-direction: column; gap: 12px; }
+.tab-pane.active { display: flex; }
+.card { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 13px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; }
+.card-title { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin: 0; }
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 9px; }
+.field label { font-size: 11px; font-weight: 600; color: var(--muted); }
+.input-group { display: flex; gap: 6px; align-items: center; }
+.input { width: 100%; background: #090c10; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--ink); padding: 8px 10px; font: inherit; font-size: 13px; }
+.input:focus { outline: none; border-color: var(--lime); }
+.icon-btn { width: 36px; height: 36px; flex-shrink: 0; background: #181e29; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.icon-btn:hover { border-color: var(--lime); color: var(--lime); }
+.search-results { display: none; background: #131822; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); margin-top: 4px; max-height: 150px; overflow-y: auto; padding: 4px; }
+.result { padding: 7px 9px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+.result:hover { background: rgba(199, 243, 75, 0.12); color: var(--lime); }
+.btn-row { display: flex; gap: 7px; flex-wrap: wrap; }
+.btn { flex: 1; min-width: 72px; background: #19202c; border: 1px solid var(--border-bright); color: var(--ink); padding: 8px 10px; border-radius: var(--radius-sm); font-weight: 600; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none; }
+.btn:hover { background: #232c3d; }
+.btn.primary { background: var(--lime); border-color: var(--lime); color: #0a0e05; font-weight: 700; }
+.btn.coral { background: var(--coral); border-color: var(--coral); color: #190905; font-weight: 700; }
+.route-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.route-headline { font-size: 13.5px; font-weight: 700; color: var(--lime); }
+.route-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.fare-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 9px; }
+.fare-box { background: #090c11; border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+.fare-box small { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.fare-box b { display: block; font-size: 13px; color: var(--ink); margin-top: 2px; }
+.fare-box span { display: block; font-size: 10.5px; color: var(--cyan); margin-top: 1px; }
+.badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 7px; padding: 5px 8px; border-radius: 7px; font-size: 11px; font-weight: 600; }
+.badge.ok { background: var(--lime-dim); color: var(--lime); border: 1px solid rgba(199,243,75,0.3); }
+.badge.warn { background: var(--coral-dim); color: var(--coral); border: 1px solid rgba(255,122,92,0.35); }
+.badge.info { background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(56,189,248,0.3); }
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.metric-tile { background: #0b0e14; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px; }
+.metric-label { font-size: 10.5px; color: var(--muted); }
+.metric-val { font-size: 14px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+.metric-sub { font-size: 11px; color: var(--cyan); margin-top: 2px; }
+.rain-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; align-items: end; height: 46px; margin-top: 8px; padding: 6px; background: #090c11; border-radius: 8px; border: 1px solid var(--border); }
+.rain-col { display: flex; flex-direction: column; align-items: center; gap: 2px; height: 100%; justify-content: flex-end; }
+.rain-bar { width: 100%; background: var(--cyan); border-radius: 3px 3px 0 0; min-height: 2px; }
+.rain-lbl { font-size: 9px; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: #131822; border: 1px solid var(--border-bright); color: var(--ink); padding: 6px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.chip:hover { border-color: var(--cyan); }
+.chip.active { background: var(--cyan-dim); border-color: var(--cyan); color: var(--cyan); }
+.list-card { background: #0b0e14; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px; cursor: pointer; }
+.list-card:hover { border-color: var(--lime); }
+.list-card strong { display: block; font-size: 12.5px; color: var(--ink); margin-bottom: 2px; }
+.list-card span { font-size: 11px; color: var(--muted); display: block; }
+.list-card a { color: var(--lime); font-size: 11px; font-weight: 600; text-decoration: none; display: inline-block; margin-top: 4px; }
+.subway-toggle-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #0b0e14; border: 1px solid var(--border); font-size: 11.5px; margin-top: 6px; }
+.subway-toggle-row button { padding: 4px 8px; font-size: 10.5px; border-radius: 6px; }
+.phrase-card { background: #090c11; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.phrase-card b { font-size: 12.5px; color: var(--lime); display: block; }
+.phrase-card small { font-size: 11px; color: var(--muted); display: block; }
+.tip-box { background: #090c11; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 10px; font-size: 11.5px; color: #e2e8f0; }
+.tip-box b { color: var(--lime); }
+.stage { position: relative; height: 100vh; width: 100%; overflow: hidden; }
+#map { position: absolute; inset: 0; }
+.hud-top { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
+.hud-search { pointer-events: auto; display: flex; align-items: center; gap: 8px; background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border-bright); border-radius: 99px; padding: 5px 7px 5px 15px; width: min(440px, 100%); box-shadow: var(--shadow); }
+.hud-search input { flex: 1; min-width: 0; background: transparent; border: none; outline: none; color: var(--ink); font: inherit; font-size: 13px; }
+.hud-search button { background: var(--lime); color: #0b0f05; border: none; border-radius: 99px; padding: 7px 14px; font-weight: 700; font-size: 12px; cursor: pointer; }
+.hud-status-pill { pointer-events: auto; background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border-bright); border-radius: 99px; padding: 7px 13px; font-size: 11.5px; font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; box-shadow: var(--shadow); }
+.dot-live { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+.hud-dock { position: absolute; bottom: 20px; left: 14px; z-index: 5; display: flex; flex-direction: column; gap: 8px; max-width: calc(100% - 76px); }
+.dock-bar { display: flex; flex-wrap: wrap; gap: 5px; background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border-bright); border-radius: 14px; padding: 6px; box-shadow: var(--shadow); }
+.dock-btn { background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; color: var(--muted); padding: 6px 9px; border-radius: 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.dock-btn:hover { color: var(--ink); background: rgba(255,255,255,0.09); }
+.dock-btn.on { background: var(--lime-dim); border-color: rgba(199,243,75,0.4); color: var(--lime); }
+.dock-btn.fn-btn { border-color: rgba(168, 85, 247, 0.45); color: #e9d5ff; background: rgba(126, 34, 206, 0.22); }
+.dock-btn.fn-btn.on { background: linear-gradient(135deg, #9333ea, #06b6d4); border-color: #facc15; color: #fff; font-weight: 800; }
+.opacity-drawer { display: none; background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border-bright); border-radius: 12px; padding: 9px 13px; gap: 14px; align-items: center; font-size: 11.5px; color: var(--muted); box-shadow: var(--shadow); }
+.opacity-drawer.show { display: flex; flex-wrap: wrap; }
+.opacity-drawer label { display: flex; align-items: center; gap: 7px; }
+.opacity-drawer input[type="range"] { accent-color: var(--lime); width: 90px; }
+.hud-cam { position: absolute; right: 14px; top: 72px; z-index: 5; display: flex; flex-direction: column; gap: 6px; }
+.cam-btn { width: 36px; height: 36px; background: var(--surface); backdrop-filter: blur(16px); border: 1px solid var(--border-bright); border-radius: 10px; color: var(--ink); font-weight: 700; font-size: 12.5px; cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow); }
+.cam-btn:hover { border-color: var(--lime); color: var(--lime); }
+.toast { display: none; position: fixed; bottom: 22px; right: 22px; z-index: 20; background: #f8fafc; color: #090d14; padding: 10px 15px; border-radius: 99px; font-weight: 700; font-size: 12.5px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
+.maplibregl-popup-content { background: #111620; color: #f8fafc; border: 1px solid rgba(255,255,255,0.16); border-radius: 12px; padding: 11px 13px; font-family: 'Inter', system-ui, sans-serif; box-shadow: 0 14px 34px rgba(0,0,0,0.6); }
+.maplibregl-popup-close-button { color: #94a3b8; font-size: 16px; padding: 4px 8px; }
+@media (max-width: 860px) {
+  html, body { overflow: auto; }
+  .app { grid-template-columns: 1fr; height: auto; }
+  .stage { height: 60vh; min-height: 410px; order: -1; }
+  .sidebar { height: auto; border-right: none; border-top: 1px solid var(--border); }
+  .hud-status-pill { display: none; }
+  .hud-dock { bottom: 12px; left: 10px; max-width: calc(100% - 60px); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand-bar">
+      <div class="brand-title">Explore <b>Chennai</b> <span class="brand-pill">City Guide</span></div>
+      <button class="lang-toggle" id="lang-btn" onclick="toggleLanguage()">தமிழ் / EN</button>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" onclick="switchTab('route', this)"><span class="ico">🧭</span><span>Route &amp; Fare</span></button>
+      <button class="nav-tab" onclick="switchTab('explore', this)"><span class="ico">🚆</span><span>Transit &amp; Walk</span></button>
+      <button class="nav-tab" onclick="switchTab('guide', this)"><span class="ico">🎒</span><span>Tourist &amp; Local</span></button>
+      <button class="nav-tab" onclick="switchTab('feedback', this)"><span class="ico">💡</span><span>App Feedback</span></button>
+    </nav>
+
+    <div class="drawer-body">
+      <!-- TAB 1: A->B ROUTE, FARE CALCULATOR, WEATHER & SUBWAY WATCH -->
+      <div id="tab-route" class="tab-pane active">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">A → B Route, Fare &amp; Elevation</h2></div>
+          <div class="field">
+            <label for="from">ORIGIN</label>
+            <div class="input-group">
+              <input id="from" class="input" value="Chennai Central" autocomplete="off" onkeydown="if(event.key==='Enter')searchPlace('from')">
+              <button class="icon-btn" title="Search origin" onclick="searchPlace('from')">⌕</button>
+            </div>
+            <div id="from-results" class="search-results"></div>
+          </div>
+          <div class="field">
+            <label for="to">DESTINATION</label>
+            <div class="input-group">
+              <input id="to" class="input" value="Marina Beach" autocomplete="off" onkeydown="if(event.key==='Enter')searchPlace('to')">
+              <button class="icon-btn" title="Search destination" onclick="searchPlace('to')">⌕</button>
+            </div>
+            <div id="to-results" class="search-results"></div>
+          </div>
+          <div class="field">
+            <label for="route-mode">TRAVEL MODE (OSRM FREE)</label>
+            <select id="route-mode" class="input" onchange="planRoute()">
+              <option value="driving">Car / Auto Rickshaw</option>
+              <option value="cycling">Bicycle</option>
+              <option value="foot">Walking</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="anim-vehicle">JOURNEY VIEW (MOBILE GPS OR PREVIEW)</label>
+            <select id="anim-vehicle" class="input" onchange="handleVehicleModeChange()">
+              <option value="gps">📱 Live Mobile GPS (On-Device)</option>
+              <option value="car">🚗 Car Preview</option>
+              <option value="train">🚆 Metro / Train Preview</option>
+              <option value="bike">🏍️ Bike / Cycle Preview</option>
+              <option value="walk">🚶 Walking Preview</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gps-power-mode">MOBILE GPS BATTERY &amp; ALERT MODE</label>
+            <select id="gps-power-mode" class="input">
+              <option value="balanced">⚡ Balanced GPS + Get-Off Alert (400m)</option>
+              <option value="battery">🔋 Battery Saver (15s interval + Alert)</option>
+              <option value="high">🎯 High Accuracy (Live 2s + Alert)</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="planRoute()">Calculate Route</button>
+            <button class="btn" onclick="swapPlaces()">⇅ Swap</button>
+          </div>
+          <div class="btn-row" style="margin-top:7px">
+            <button class="btn" id="anim-play-btn" onclick="toggleJourneyAnimation()">▶ Start Journey</button>
+            <button class="btn" onclick="resetJourneyAnimation()">↺ Reset</button>
+          </div>
+          <div id="anim-progress-text" style="font-size:11px;color:var(--lime);margin-top:6px">Journey marker ready at origin.</div>
+          <div id="status" style="font-size:11.5px;color:var(--muted);margin-top:8px">Ready.</div>
+          <div id="route-summary" class="route-box"></div>
+          <div id="fare-estimator" class="fare-strip"></div>
+          <div id="elevation-box" class="badge info" style="display:none;width:100%"></div>
+          <div class="btn-row" style="margin-top:9px">
+            <button class="btn" onclick="speakRoute()">🔊 Voice</button>
+            <button class="btn" onclick="shareTripCard()">📤 Share Trip</button>
+            <button class="btn" onclick="saveCurrentRoute()">☆ Save</button>
+            <button class="btn" onclick="exportRouteGpx()">↓ GPX</button>
+          </div>
+          <div id="saved-routes" style="margin-top:8px;font-size:12px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Chennai Weather, Rain &amp; Air (Open-Meteo)</h2></div>
+          <div class="metrics">
+            <div class="metric-tile">
+              <div class="metric-label">Temp &amp; Rain Now</div>
+              <div class="metric-val" id="weather-main">--°C</div>
+              <div class="metric-sub" id="weather-sub">Loading…</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">Air Quality (PM2.5)</div>
+              <div class="metric-val" id="air-main">-- µg/m³</div>
+              <div class="metric-sub" id="air-sub">Loading…</div>
+            </div>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);margin-top:8px">Next 8h Rain Forecast (mm):</div>
+          <div class="rain-bars" id="rain-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Monsoon Subway Status Check</h2></div>
+          <div style="font-size:11px;color:var(--muted)">Mark waterlogged subways closed locally so your route flags them:</div>
+          <div id="subway-status-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: TRANSIT HUBS, NEARBY ESSENTIALS, HERITAGE WALKS & GPX -->
+      <div id="tab-explore" class="tab-pane">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Chennai Landmarks &amp; Intercity Hubs</h2></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Jump to key Chennai landmarks in 3D view:</div>
+          <div class="chips" id="poi-chips"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">IT Corridor Hubs (OMR, Guindy &amp; Porur)</h2></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Jump to major tech parks or route from Guindy / Porur Bypass Metro:</div>
+          <div class="chips" id="it-hub-chips"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Tourist Food, Temple &amp; Beach Discovery</h2></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Find real Chennai spots around your active map view:</div>
+          <div class="chips">
+            <button class="chip" onclick="fetchOverpassDiscovery('cafe', 'Filter Coffee &amp; Cafes', this)">☕ Filter Coffee</button>
+            <button class="chip" onclick="fetchOverpassDiscovery('restaurant', 'South Indian Tiffin', this)">🥘 Tiffin &amp; Meals</button>
+            <button class="chip" onclick="fetchOverpassDiscovery('place_of_worship', 'Temples &amp; Shrines', this)">🛕 Temples &amp; Shrines</button>
+            <button class="chip" onclick="fetchOverpassDiscovery('museum', 'Museums &amp; Heritage', this)">🏛️ Museums</button>
+          </div>
+          <div id="discovery-status" style="font-size:11.5px;color:var(--cyan);margin-top:7px">Tap a category to discover places nearby.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Kilambakkam (KCBT) &amp; Airport Transfers</h2></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Quick routes for newcomers arriving at KCBT or Airport:</div>
+          <div class="chips">
+            <button class="chip" onclick="setQuickRoute('Kilambakkam (KCBT)', [80.0819,12.8727], 'Chennai Airport', [80.1642,12.9808])">✈️ KCBT → Airport</button>
+            <button class="chip" onclick="setQuickRoute('Kilambakkam (KCBT)', [80.0819,12.8727], 'Chennai Central', [80.2757,13.0827])">🚆 KCBT → Central</button>
+            <button class="chip" onclick="setQuickRoute('Chennai Airport', [80.1642,12.9808], 'Marina Beach', [80.2824,13.0500])">🌊 Airport → Marina</button>
+            <button class="chip" onclick="setQuickRoute('Chennai Central', [80.2757,13.0827], 'Kapaleeshwarar Temple', [80.2700,13.0339])">🛕 Central → Mylapore</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">MTC Bus Corridor Lookup</h2></div>
+          <div class="field" style="margin-bottom:6px">
+            <select id="bus-corridor-select" class="input" onchange="highlightBusCorridor()">
+              <option value="">Select MTC bus corridor…</option>
+              <option value="21G">21G · Broadway – Tambaram (via Guindy)</option>
+              <option value="27B">27B · Anna Square – Ambattur (via Central)</option>
+              <option value="102">102 · Broadway – Kelambakkam (via OMR)</option>
+              <option value="M70">M70 · Tambaram – Koyambedu CMBT</option>
+              <option value="MAA1">MAA1 · KCBT – Chennai Airport</option>
+              <option value="18A">18A · KCBT – Central / Broadway</option>
+              <option value="515K">515K · KCBT – Kovalam (ECR)</option>
+            </select>
+          </div>
+          <div id="bus-corridor-info" style="font-size:11.5px;color:var(--cyan)">Select a bus corridor to plot stops on the map.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Live Nearby Essentials (OSM Overpass · Free)</h2></div>
+          <div class="chips" id="essential-chips">
+            <button class="chip" onclick="fetchOverpassEssentials('toilets',this)">🚻 Public Toilets</button>
+            <button class="chip" onclick="fetchOverpassEssentials('drinking_water',this)">💧 Drinking Water</button>
+            <button class="chip" onclick="fetchOverpassEssentials('bus_stop',this)">🚌 MTC Stops</button>
+            <button class="chip" onclick="fetchOverpassEssentials('hospital',this)">🏥 Hospitals</button>
+            <button class="chip" onclick="fetchOverpassEssentials('pharmacy',this)">💊 Pharmacies</button>
+            <button class="chip" onclick="fetchOverpassEssentials('atm',this)">🏧 ATMs</button>
+          </div>
+          <div id="overpass-status" style="font-size:11.5px;color:var(--muted);margin-top:8px">Tap any category to find real places in the map view.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Self-Guided Heritage &amp; Beach Walks</h2></div>
+          <div style="display:grid;gap:7px">
+            <div class="list-card" onclick="loadTrail(0)">
+              <strong>1. Mylapore Temple &amp; Tank Loop</strong>
+              <span>Kapaleeshwarar Temple → Santhome Basilica · 2.8 km walk</span>
+            </div>
+            <div class="list-card" onclick="loadTrail(1)">
+              <strong>2. George Town &amp; Fort Heritage</strong>
+              <span>Chennai Central → Fort St. George · 3.4 km walk</span>
+            </div>
+            <div class="list-card" onclick="loadTrail(2)">
+              <strong>3. Marina to Besant Nagar Coast</strong>
+              <span>Marina Lighthouse → Elliot's Beach · 6.2 km cycle</span>
+            </div>
+          </div>
+          <button class="btn" style="width:100%;margin-top:8px" onclick="narrateTrailStop()">🎧 Audio Story (EN / தமிழ்)</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Personal GPX Trip Notebook</h2></div>
+          <div class="btn-row">
+            <button class="btn" id="recordBtn" onclick="toggleRecording()">● Record</button>
+            <button class="btn" onclick="addWaypoint()">＋ Pin</button>
+            <button class="btn" onclick="document.getElementById('gpxInput').click()">↑ GPX</button>
+            <input id="gpxInput" type="file" accept=".gpx,application/gpx+xml" hidden onchange="importGpx(event)">
+          </div>
+          <div id="notebook-status" style="font-size:11.5px;color:var(--cyan);margin-top:7px">0 waypoints · stored locally</div>
+        </div>
+      </div>
+
+      <!-- TAB 3: TOURIST & NEWCOMER SURVIVAL GUIDE (NO GOVT MEDIATION) -->
+      <div id="tab-guide" class="tab-pane">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">2026 Chennai Auto &amp; Metro Quick Reference</h2></div>
+          <div style="display:grid;gap:7px">
+            <div class="tip-box">
+              <b>🛺 Official TN Auto Fare (2026):</b> ₹50 minimum for first 1.8 km, ₹25/km thereafter, ₹1/min waiting. Night charge (10 PM – 5 AM) is 1.5× day fare.
+            </div>
+            <div class="tip-box">
+              <b>🚇 CMRL Metro &amp; Singara Chennai Card:</b> Fares range ₹10–₹50. Using a Singara Chennai (NCMC) card or digital QR ticket (CMRL app / WhatsApp) gives a 20% discount.
+            </div>
+            <div class="tip-box">
+              <b>🚆 Suburban Rail vs Metro:</b> Use Southern Railway suburban trains (Beach–Tambaram) for ₹5–₹15 budget trips, or CMRL Metro for air-conditioned airport &amp; central transfers.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Bay of Bengal Coastal &amp; Beach Check</h2></div>
+          <div class="metrics">
+            <div class="metric-tile">
+              <div class="metric-label">Wave Height</div>
+              <div class="metric-val" id="marine-wave">-- m</div>
+              <div class="metric-sub" id="marine-dir">Marina / Elliot's</div>
+            </div>
+            <div class="metric-tile">
+              <div class="metric-label">Sea Surface Temp</div>
+              <div class="metric-val" id="marine-temp">--°C</div>
+              <div class="metric-sub">Open-Meteo Marine</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Essential Tamil Phrases (Tap 🔊 to Speak)</h2></div>
+          <div style="display:grid;gap:6px" id="phrase-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Official Tamil Nadu &amp; Open Data Portals</h2></div>
+          <div style="display:grid;gap:7px">
+            <a class="list-card" style="text-decoration:none" href="https://tngis.tn.gov.in/" target="_blank" rel="noopener">
+              <strong>Tamil Nadu Geographic Information System (TNGIS)</strong>
+              <span>Official Tamil Nadu state spatial &amp; administrative GIS portal.</span>
+            </a>
+            <a class="list-card" style="text-decoration:none" href="https://tn.data.gov.in/" target="_blank" rel="noopener">
+              <strong>Open Government Data (OGD) Tamil Nadu</strong>
+              <span>Public datasets under the Government Open Data License (GODL).</span>
+            </a>
+            <a class="list-card" style="text-decoration:none" href="https://bhuvan-app1.nrsc.gov.in/state/TN" target="_blank" rel="noopener">
+              <strong>ISRO Bhuvan · Tamil Nadu State Portal</strong>
+              <span>Satellite imagery, land use, and thematic layers for Tamil Nadu.</span>
+            </a>
+            <a class="list-card" style="text-decoration:none" href="https://github.com/ungalsoththu/ChennaiGTFS" target="_blank" rel="noopener">
+              <strong>Chennai Unified GTFS Transit Mirror</strong>
+              <span>Open schedules &amp; stop coordinates for MTC, CMRL &amp; Suburban Rail.</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Direct Emergency Numbers (On-Device Dial)</h2></div>
+          <div class="btn-row">
+            <a class="btn" href="tel:112">🚨 Emergency 112</a>
+            <a class="btn" href="tel:108">🚑 Ambulance 108</a>
+            <a class="btn" href="tel:100">👮 Police 100</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: APP BUGS & NEW FEATURE SUGGESTIONS TO DEVELOPER -->
+      <div id="tab-feedback" class="tab-pane">
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Report App Bug or Suggest Feature</h2></div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:9px">Found a bug in the map, missing bus/metro stop, or have an idea for a new Chennai feature? Send feedback directly to the app creator:</div>
+          <div class="field">
+            <label for="fb-type">FEEDBACK TYPE</label>
+            <select id="fb-type" class="input">
+              <option value="Bug Report">🐞 App Bug / Map Glitch</option>
+              <option value="Feature Request">✨ New Feature Suggestion</option>
+              <option value="Missing Stop / POI">📍 Missing Chennai Stop / Landmark</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fb-text">DESCRIPTION</label>
+            <textarea id="fb-text" class="input" rows="4" placeholder="Describe the bug or the new feature you would like to see…"></textarea>
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" onclick="saveDeveloperFeedback()">💾 Save &amp; Format</button>
+            <button class="btn" onclick="copyDeveloperFeedback()">📋 Copy</button>
+            <button class="btn" onclick="shareDeveloperFeedback()">📤 Send</button>
+          </div>
+          <div id="fb-preview" class="tip-box" style="display:none;margin-top:9px;white-space:pre-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Saved App Feedback Log (<span id="fb-count">0</span>)</h2></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px">Export all saved bug reports and feature ideas as JSON to share with the developer:</div>
+          <div class="btn-row">
+            <button class="btn" onclick="exportFeedbackJson()">⬇ Export Feedback JSON</button>
+            <button class="btn" onclick="clearFeedbackLog()">🗑️ Clear</button>
+          </div>
+          <div id="fb-history-list" style="display:grid;gap:6px;margin-top:8px"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Offline Map Fallback</h2></div>
+          <div class="list-card" onclick="window.location.href='./chennai-map.html'">
+            <strong>Standalone 2.5D Vector Fallback</strong>
+            <span>Open chennai-map.html with zero internet connection.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="stage">
+    <div id="map"></div>
+
+    <div class="hud-top">
+      <div class="hud-search">
+        <input id="map-search-input" placeholder="Search Chennai landmark, Metro, Suburban station, beach…" onkeydown="if(event.key==='Enter')mapSearch()">
+        <button onclick="mapSearch()">Search</button>
+      </div>
+      <div class="hud-status-pill">
+        <span class="dot-live"></span>
+        <span id="hud-badge">CHENNAI · 3D CITY GUIDE</span>
+      </div>
+    </div>
+
+    <div class="hud-cam">
+      <button class="cam-btn" id="btn-3d" title="Toggle 3D / 2D" onclick="toggle3D()">3D</button>
+      <button class="cam-btn" title="Zoom in" onclick="map.zoomIn()">+</button>
+      <button class="cam-btn" title="Zoom out" onclick="map.zoomOut()">−</button>
+      <button class="cam-btn" title="Center on my location" onclick="locateUser()">⌾</button>
+    </div>
+
+    <div class="hud-dock">
+      <div class="opacity-drawer" id="opacity-drawer">
+        <label>Heat Opacity <input type="range" min="0" max="1" step="0.05" value="0.68" oninput="setHeatOpacity(this.value)"></label>
+        <label>Greenery Opacity <input type="range" min="0" max="1" step="0.05" value="0.58" oninput="setVegetationOpacity(this.value)"></label>
+        <button class="dock-btn" onclick="resetLayers()">Reset All</button>
+      </div>
+      <div class="dock-bar">
+        <button class="dock-btn fn-btn" id="dock-stylized" onclick="toggleStylizedMode()">🎨 Stylized 3D</button>
+        <button class="dock-btn on" id="dock-metro" onclick="toggleMetro()">🚇 Metro</button>
+        <button class="dock-btn on" id="dock-phase2" onclick="togglePhase2()">🟡 Metro P2</button>
+        <button class="dock-btn" id="dock-p2-upcoming" onclick="toggleUpcomingPhase2()">🚧 Future P2</button>
+        <button class="dock-btn on" id="dock-suburban" onclick="toggleSuburban()">🚆 Suburban</button>
+        <button class="dock-btn on" id="dock-subways" onclick="toggleSubways()">⚠️ Subways</button>
+        <button class="dock-btn on" id="dock-landmarks" onclick="toggleLandmarks()">🏛️ Landmarks</button>
+        <button class="dock-btn on" id="dock-essentials" onclick="togglePlaces()">📍 Essentials</button>
+        <button class="dock-btn" id="dock-heat" onclick="toggleHeat()">🌡️ Heat</button>
+        <button class="dock-btn" id="dock-veg" onclick="toggleVegetation()">🌿 Greenery</button>
+        <button class="dock-btn" id="dock-nasa" onclick="toggleNasa()">🛰️ NASA Earth</button>
+        <button class="dock-btn" onclick="toggleOpacityDrawer()">🎚️ Sliders</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script>
+var is3d = true, stylizedMode = false, lang = 'en', lastRouteCoords = [], latestFeedbackText = '';
+var map = new maplibregl.Map({
+  container: 'map',
+  style: 'https://tiles.openfreemap.org/styles/liberty',
+  center: [80.268, 13.063],
+  zoom: 12.8,
+  pitch: 52,
+  bearing: -8,
+  attributionControl: true
+});
+
+var points = {
+  from: { name: 'Chennai Central', coord: [80.2757, 13.0827] },
+  to: { name: 'Marina Beach', coord: [80.2824, 13.05] }
+};
+
+var landmarks = [
+  { name: 'Chennai Central', tamil: 'சென்னை சென்ட்ரல்', height: 42, fnHeight: 62, color: '#b58a62', fnColor: '#f59e0b', coord: [[80.2748,13.0833],[80.2763,13.0833],[80.2763,13.0820],[80.2748,13.0820],[80.2748,13.0833]] },
+  { name: 'Fort St. George', tamil: 'செயின்ட் ஜார்ஜ் கோட்டை', height: 30, fnHeight: 48, color: '#d0a26b', fnColor: '#fb7185', coord: [[80.2869,13.0803],[80.2884,13.0803],[80.2884,13.0789],[80.2869,13.0789],[80.2869,13.0803]] },
+  { name: 'Marina Lighthouse', tamil: 'மெரினா கலங்கரை விளக்கம்', height: 58, fnHeight: 84, color: '#e3b77e', fnColor: '#22d3ee', coord: [[80.2821,13.0510],[80.2827,13.0510],[80.2827,13.0503],[80.2821,13.0503],[80.2821,13.0510]] },
+  { name: 'Kapaleeshwarar Temple', tamil: 'கபாலீஸ்வரர் கோவில்', height: 24, fnHeight: 40, color: '#c88458', fnColor: '#facc15', coord: [[80.2695,13.0337],[80.2709,13.0337],[80.2709,13.0325],[80.2695,13.0325],[80.2695,13.0337]] },
+  { name: 'Valluvar Kottam', tamil: 'வள்ளுவர் கோட்டம்', height: 32, fnHeight: 50, color: '#a77ac4', fnColor: '#c084fc', coord: [[80.2410,13.0530],[80.2425,13.0530],[80.2425,13.0517],[80.2410,13.0517],[80.2410,13.0530]] },
+  { name: 'CMBT', tamil: 'சிஎம்பிடி', height: 22, fnHeight: 38, color: '#5a9aa8', fnColor: '#34d399', coord: [[80.2030,13.0692],[80.2050,13.0692],[80.2050,13.0678],[80.2030,13.0678],[80.2030,13.0692]] },
+  { name: 'LIC Building', tamil: 'எல்.ஐ.சி கட்டிடம்', height: 54, fnHeight: 78, color: '#64748b', fnColor: '#38bdf8', coord: [[80.2644,13.0633],[80.2655,13.0633],[80.2655,13.0623],[80.2644,13.0623],[80.2644,13.0633]] },
+  { name: 'Kilambakkam (KCBT)', tamil: 'கிளாம்பாக்கம் பேருந்து நிலையம்', height: 28, fnHeight: 46, color: '#38bdf8', fnColor: '#38bdf8', coord: [[80.0805,12.8738],[80.0832,12.8738],[80.0832,12.8716],[80.0805,12.8716],[80.0805,12.8738]] }
+];
+
+var metroLines = [
+  { id: 'blue', name: 'Blue Line (Wimco Nagar – Airport)', color: '#36a8ff', coordinates: [[80.3075,13.1782],[80.3012,13.1605],[80.2950,13.1415],[80.2870,13.1180],[80.2862,13.0955],[80.2852,13.0875],[80.2757,13.0827],[80.2735,13.0732],[80.2650,13.0628],[80.2582,13.0558],[80.2508,13.0445],[80.2442,13.0345],[80.2410,13.0278],[80.2275,13.0218],[80.2225,13.0145],[80.2132,13.0082],[80.2015,13.0038],[80.1848,12.9992],[80.1765,12.9875],[80.1642,12.9808]] },
+  { id: 'green', name: 'Green Line (Central – St. Thomas Mount)', color: '#68e67b', coordinates: [[80.2757,13.0827],[80.2609,13.0732],[80.2512,13.0785],[80.2428,13.0772],[80.2335,13.0762],[80.2215,13.0782],[80.2095,13.0848],[80.2005,13.0842],[80.2040,13.0685],[80.2122,13.0625],[80.2118,13.0502],[80.2120,13.0365],[80.2055,13.0168],[80.2015,13.0038],[80.1985,12.9952]] }
+];
+
+var metroStations = [
+  { name: 'Wimco Nagar', tamil: 'விம்கோ நகர்', line: 'Blue', fare: '₹10–₹50', exitHint: 'North exit toward Tiruvottiyur High Rd & MTC stops', coord: [80.3075,13.1782] },
+  { name: 'Chennai Central (Interchange)', tamil: 'சென்னை சென்ட்ரல்', line: 'Interchange', fare: '₹10–₹50', exitHint: 'Allow ~7m transfer buffer; Gate toward Central Suburban & Ripon Bldg', coord: [80.2757,13.0827] },
+  { name: 'Government Estate', tamil: 'அரசினர் தோட்டம்', line: 'Blue', fare: '₹10–₹40', exitHint: 'East side toward Anna Salai / Omandurar / Marina walk', coord: [80.2735,13.0732] },
+  { name: 'LIC', tamil: 'எல்.ஐ.சி', line: 'Blue', fare: '₹10–₹40', exitHint: 'Anna Salai tower side toward Spencer Plaza & Express Ave', coord: [80.2650,13.0628] },
+  { name: 'Thousand Lights', tamil: 'ஆயிரம் விளக்கு', line: 'Blue', fare: '₹10–₹40', exitHint: 'Greams Rd / Thousand Lights mosque side', coord: [80.2582,13.0558] },
+  { name: 'Teynampet', tamil: 'தேனாம்பேட்டை', line: 'Blue', fare: '₹10–₹40', exitHint: 'Anna Salai signal toward DMS / Nandanam side', coord: [80.2442,13.0345] },
+  { name: 'Saidapet', tamil: 'சைதாப்பேட்டை', line: 'Blue', fare: '₹10–₹40', exitHint: 'Allow ~6m walk to Saidapet Suburban Rail station', coord: [80.2275,13.0218] },
+  { name: 'Guindy', tamil: 'கிண்டி', line: 'Blue', fare: '₹10–₹40', exitHint: 'GST Rd / Guindy Suburban & MTC bus hub (~6m transfer)', coord: [80.2132,13.0082] },
+  { name: 'Alandur (Interchange)', tamil: 'ஆலந்தூர்', line: 'Interchange', fare: '₹10–₹50', exitHint: 'Allow ~6m platform/concourse transfer between Blue & Green lines', coord: [80.2015,13.0038] },
+  { name: 'Chennai Airport', tamil: 'சென்னை விமான நிலையம்', line: 'Blue', fare: '₹10–₹50', exitHint: 'Direct skywalk/concourse link to Domestic & International terminals', coord: [80.1642,12.9808] },
+  { name: 'Egmore', tamil: 'எழும்பூர்', line: 'Green', fare: '₹10–₹40', exitHint: 'Allow ~7m walk toward Egmore Railway Station & Museum', coord: [80.2609,13.0732] },
+  { name: 'Anna Nagar Tower', tamil: 'அண்ணா நகர் கோபுரம்', line: 'Green', fare: '₹10–₹40', exitHint: '2nd Avenue side toward Anna Nagar Tower Park', coord: [80.2095,13.0848] },
+  { name: 'CMBT', tamil: 'சிஎம்பிடி', line: 'Green', fare: '₹10–₹40', exitHint: 'Allow ~7m walk to Koyambedu bus platforms', coord: [80.2040,13.0685] },
+  { name: 'Vadapalani', tamil: 'வடபழனி', line: 'Green', fare: '₹10–₹40', exitHint: '100 Feet Rd / Yellow Phase 2 interchange & Vadapalani Temple', coord: [80.2122,13.0502] },
+  { name: 'St. Thomas Mount', tamil: 'பரங்கிமலை', line: 'Green', fare: '₹10–₹50', exitHint: 'Allow ~6m transfer to Suburban & MRTS platforms', coord: [80.1985,12.9952] }
+];
+
+var phase2Corridor = {
+  id: 'yellow-p2',
+  name: 'Yellow Line Phase 2 (Poonamallee Bypass – Vadapalani)',
+  color: '#eab308',
+  coordinates: [[80.0255,13.0428],[80.0445,13.0468],[80.0715,13.0492],[80.1165,13.0435],[80.1565,13.0382],[80.2122,13.0502]]
+};
+
+var phase2Stations = [
+  { name: 'Poonamallee Bypass', tamil: 'பூவிருந்தவல்லி புறவழிச்சாலை', line: 'Yellow P2 · Open', fare: '₹10–₹40', coord: [80.0255,13.0428] },
+  { name: 'Porur Bypass', tamil: 'போரூர் புறவழிச்சாலை', line: 'Yellow P2 · Open', fare: '₹10–₹40', coord: [80.1565,13.0382] },
+  { name: 'Vadapalani (P2 Interchange)', tamil: 'வடபழனி', line: 'Yellow P2 / Green', fare: '₹10–₹40', coord: [80.2122,13.0502] }
+];
+
+
+var itCorridorHubs = [
+  { name: 'Tidel Park / Taramani', tamil: 'டைடல் பார்க் / தரமணி', coord: [80.2495, 12.9896], nearest: 'Thiruvanmiyur MRTS / Guindy Metro' },
+  { name: 'Perungudi (OMR)', tamil: 'பெருங்குடி', coord: [80.2435, 12.9654], nearest: 'Perungudi MRTS / OMR Bus' },
+  { name: 'Thoraipakkam (OMR)', tamil: 'துரைப்பாக்கம்', coord: [80.2355, 12.9388], nearest: 'OMR 102 / 570 Bus Corridor' },
+  { name: 'Sholinganallur (OMR)', tamil: 'சோழிங்கநல்லூர்', coord: [80.2279, 12.9010], nearest: 'Future Phase 2 C3/C5 Interchange' },
+  { name: 'Siruseri SIPCOT (OMR)', tamil: 'சிறுசேரி சிப்காட்', coord: [80.2205, 12.8330], nearest: '102 / 570S Terminus' },
+  { name: 'DLF IT Park (Porur)', tamil: 'டி.எல்.எஃப் ஐடி பார்க் போரூர்', coord: [80.1768, 13.0218], nearest: 'Porur Bypass (Yellow P2 Metro)' }
+];
+
+itCorridorHubs.forEach(function(h) {
+  localPlaces.push({ name: h.name, tamil: h.tamil, coord: h.coord });
+});
+
+var upcomingPhase2Corridors = [
+  { id: 'c3-purple', name: 'Corridor 3 Purple (Madhavaram – SIPCOT · Target 2027–28)', color: '#a855f7', coordinates: [[80.2315,13.1482],[80.2450,13.1120],[80.2609,13.0732],[80.2695,13.0337],[80.2495,12.9896],[80.2355,12.9388],[80.2279,12.9010],[80.2205,12.8330]] },
+  { id: 'c4-yellow-ext', name: 'Corridor 4 Ext (Vadapalani – Light House · Target 2027–28)', color: '#f59e0b', coordinates: [[80.2122,13.0502],[80.2345,13.0412],[80.2442,13.0345],[80.2695,13.0337],[80.2824,13.0506]] },
+  { id: 'c5-red', name: 'Corridor 5 Red (Madhavaram – Sholinganallur · Target 2027–28)', color: '#f43f5e', coordinates: [[80.2315,13.1482],[80.2095,13.0848],[80.2040,13.0685],[80.1768,13.0218],[80.2015,13.0038],[80.2279,12.9010]] }
+];
+
+var suburbanCorridors = [
+  { id: 'south', name: 'Beach – Tambaram Suburban', color: '#e879f9', coordinates: [[80.2895,13.0958],[80.2757,13.0827],[80.2609,13.0732],[80.2412,13.0502],[80.2268,13.0222],[80.2128,13.0078],[80.1985,12.9952],[80.1782,12.9665],[80.1495,12.9522],[80.1182,12.9259]] },
+  { id: 'west', name: 'Central – Arakkonam West Line', color: '#facc15', coordinates: [[80.2757,13.0827],[80.2562,13.0852],[80.2305,13.0985],[80.2075,13.1112],[80.1765,13.1188],[80.1432,13.1245]] }
+];
+
+var suburbanStations = [
+  { name: 'Chennai Beach', tamil: 'சென்னை கடற்கரை', line: 'Suburban South', coord: [80.2895,13.0958] },
+  { name: 'Mambalam', tamil: 'மாம்பலம்', line: 'Suburban South', coord: [80.2268,13.0222] },
+  { name: 'Chromepet', tamil: 'குரோம்பேட்டை', line: 'Suburban South', coord: [80.1495,12.9522] },
+  { name: 'Tambaram', tamil: 'தாம்பரம்', line: 'Suburban South', coord: [80.1182,12.9259] },
+  { name: 'Perambur', tamil: 'பெரம்பூர்', line: 'Suburban West', coord: [80.2305,13.0985] },
+  { name: 'Avadi', tamil: 'ஆவடி', line: 'Suburban West', coord: [80.1018,13.1145] }
+];
+
+var busCorridors = {
+  '21G': { label: '21G · Broadway ↔ Tambaram', coords: [[80.2885,13.0885],[80.2824,13.0500],[80.2442,13.0345],[80.2132,13.0082],[80.1495,12.9522],[80.1182,12.9259]] },
+  '27B': { label: '27B · Anna Square ↔ Ambattur', coords: [[80.2815,13.0585],[80.2757,13.0827],[80.2428,13.0772],[80.2005,13.0842],[80.1585,13.1145]] },
+  '102': { label: '102 · Broadway ↔ Kelambakkam (OMR)', coords: [[80.2885,13.0885],[80.2650,13.0420],[80.2495,13.0010],[80.2355,12.9480],[80.2205,12.8330]] },
+  'M70': { label: 'M70 · Tambaram ↔ CMBT', coords: [[80.1182,12.9259],[80.1765,12.9875],[80.2015,13.0038],[80.2122,13.0502],[80.2040,13.0685]] },
+  'MAA1': { label: 'MAA1 · KCBT ↔ Chennai Airport', coords: [[80.0819,12.8727],[80.1182,12.9259],[80.1495,12.9522],[80.1642,12.9808]] },
+  '18A': { label: '18A · KCBT ↔ Broadway / Central', coords: [[80.0819,12.8727],[80.1182,12.9259],[80.2132,13.0082],[80.2757,13.0827],[80.2885,13.0885]] },
+  '515K': { label: '515K · KCBT ↔ Kovalam (ECR)', coords: [[80.0819,12.8727],[80.1420,12.8580],[80.2205,12.8330],[80.2465,12.7890]] }
+};
+
+var monsoonSubways = [
+  { name: 'Maddley Subway (T. Nagar)', risk: 'High waterlogging watch', closed: false, coord: [80.2298,13.0338] },
+  { name: 'Ganesapuram Subway (Vyasarpadi)', risk: 'High waterlogging watch', closed: false, coord: [80.2588,13.1125] },
+  { name: 'Aranganathan Subway (Saidapet)', risk: 'Moderate waterlogging watch', closed: false, coord: [80.2255,13.0255] },
+  { name: 'Doraiswamy Subway (T. Nagar)', risk: 'Moderate waterlogging watch', closed: false, coord: [80.2282,13.0412] },
+  { name: 'Villivakkam Subway', risk: 'High waterlogging watch', closed: false, coord: [80.2095,13.1095] },
+  { name: 'Gengu Reddy Subway (Egmore)', risk: 'Moderate waterlogging watch', closed: false, coord: [80.2582,13.0768] },
+  { name: 'RBI Subway (Parrys)', risk: 'Coastal surge watch', closed: false, coord: [80.2912,13.0895] }
+];
+
+var heritageTrails = [
+  { name: 'Mylapore Temple & Tank Loop', from: { name: 'Kapaleeshwarar Temple', coord: [80.2699,13.0339] }, to: { name: 'Santhome Cathedral Basilica', coord: [80.2778,13.0335] }, mode: 'foot', noteEn: 'Kapaleeshwarar Temple tank and Santhome Basilica along the Mylapore heritage walk.', noteTa: 'கபாலீஸ்வரர் கோவில் குளம் மற்றும் சாந்தோம் தேவாலய பாரம்பரிய நடைப்பாதை.' },
+  { name: 'George Town & Fort Heritage', from: { name: 'Chennai Central', coord: [80.2757,13.0827] }, to: { name: 'Fort St. George', coord: [80.2876,13.0798] }, mode: 'foot', noteEn: 'From historic Chennai Central station toward Fort St. George and the Cooum estuary.', noteTa: 'சென்னை சென்ட்ரல் நிலையத்திலிருந்து செயின்ட் ஜார்ஜ் கோட்டை நோக்கிய வரலாற்று பாதை.' },
+  { name: 'Marina to Besant Nagar Coast', from: { name: 'Marina Lighthouse', coord: [80.2824,13.0506] }, to: { name: "Elliot's Beach (Besant Nagar)", coord: [80.2722,12.9992] }, mode: 'cycling', noteEn: 'Coastal stretch from Marina Lighthouse down to Besant Nagar Elliot Beach.', noteTa: 'மெரினா கலங்கரை விளக்கத்திலிருந்து பெசன்ட் நகர் எலியட்ஸ் கடற்கரை வரை.' }
+];
+var activeTrailIdx = 0;
+
+var essentials = [
+  { name: 'Rajiv Gandhi Govt General Hospital', kind: 'Hospital', coord: [80.2741,13.0797] },
+  { name: 'Marina Public Toilet', kind: 'Toilet', coord: [80.2822,13.0492] },
+  { name: 'Egmore Metro & Rail Hub', kind: 'Transit', coord: [80.2609,13.0732] },
+  { name: 'Apollo Hospitals Greams Road', kind: 'Hospital', coord: [80.2520,13.0632] },
+  { name: 'Chennai Central ATM & Helpdesk', kind: 'ATM', coord: [80.2753,13.0822] }
+];
+
+var localPlaces = [
+  { name: 'Chennai Central', tamil: 'சென்னை சென்ட்ரல்', coord: [80.2757,13.0827] },
+  { name: 'Marina Beach', tamil: 'மெரினா கடற்கரை', coord: [80.2824,13.0500] },
+  { name: 'Fort St George', tamil: 'செயின்ட் ஜார்ஜ் கோட்டை', coord: [80.2876,13.0798] },
+  { name: 'Government Museum', tamil: 'அரசு அருங்காட்சியகம்', coord: [80.2609,13.0695] },
+  { name: 'Kapaleeshwarar Temple', tamil: 'கபாலீஸ்வரர் கோவில்', coord: [80.2700,13.0339] },
+  { name: 'CMBT', tamil: 'சிஎம்பிடி', coord: [80.2040,13.0685] },
+  { name: 'Chennai Airport', tamil: 'சென்னை விமான நிலையம்', coord: [80.1642,12.9808] },
+  { name: 'Alandur Metro', tamil: 'ஆலந்தூர் மெட்ரோ', coord: [80.2015,13.0038] },
+  { name: "Elliot's Beach", tamil: 'எலியட்ஸ் கடற்கரை', coord: [80.2722,12.9992] },
+  { name: 'Kilambakkam (KCBT)', tamil: 'கிளாம்பாக்கம் பேருந்து நிலையம்', coord: [80.0819,12.8727] }
+];
+
+var tamilPhrases = [
+  { ta: 'மெட்ரோ நிலையம் எங்கே உள்ளது?', en: 'Where is the Metro station?' },
+  { ta: 'இந்த பேருந்து மெரினா கடற்கரைக்கு செல்லுமா?', en: 'Does this bus go to Marina Beach?' },
+  { ta: 'மீட்டர் போட்டு ஓட்டுங்கள்.', en: 'Please run the auto meter.' },
+  { ta: 'குடிநீர் எங்கே கிடைக்கும்?', en: 'Where can I get drinking water?' },
+  { ta: 'அருகிலுள்ள மருத்துவமனை எங்கே?', en: 'Where is the nearest hospital?' },
+  { ta: 'பொது கழிப்பறை எங்கே உள்ளது?', en: 'Where is the public toilet?' }
+];
+
+/* Official 2026 Chennai Auto, CMRL Metro & MTC Bus Fare Estimator */
+function estimateChennaiFares(distanceMeters) {
+  var km = Math.max(0.5, distanceMeters / 1000);
+  var hr = new Date().getHours();
+  var isNight = (hr >= 22 || hr < 5);
+  // TN Oct 2026 G.O. Ms. No. 366: ₹50 for first 1.8 km, ₹25/km after; 1.5x between 10 PM and 5 AM
+  var dayAuto = km <= 1.8 ? 50 : Math.round(50 + (km - 1.8) * 25);
+  var autoFare = isNight ? Math.round(dayAuto * 1.5) : dayAuto;
+
+  // CMRL Metro slab (₹10 to ₹50) & 20% Singara Chennai NCMC/QR discount
+  var metroToken = 10;
+  if (km > 2 && km <= 5) metroToken = 20;
+  else if (km > 5 && km <= 12) metroToken = 30;
+  else if (km > 12 && km <= 21) metroToken = 40;
+  else if (km > 21) metroToken = 50;
+  var metroCard = Math.round(metroToken * 0.8);
+
+  // MTC Bus Stage-wise Estimate (approx 1 stage per 2 km):
+  // Ordinary ₹5–₹24, Express ₹7–₹35, Deluxe/Electric Deluxe ₹11–₹49, Electric AC ₹15–₹80
+  var stage = Math.min(30, Math.max(1, Math.ceil(km / 2)));
+  var busOrd = Math.min(24, 5 + Math.floor((stage - 1) * 0.68));
+  var busExp = Math.min(35, 7 + Math.floor((stage - 1) * 1.0));
+  var busDlx = Math.min(49, 11 + Math.floor((stage - 1) * 1.35));
+  var busAc = Math.min(80, 15 + Math.floor((stage - 1) * 2.3));
+
+  return {
+    autoFare: autoFare, isNight: isNight,
+    metroToken: metroToken, metroCard: metroCard,
+    busOrd: busOrd, busExp: busExp, busDlx: busDlx, busAc: busAc
+  };
+}
+
+/* Stylized 3D Map Layer (Preserves real Chennai footprints & landmark names) */
+var savedOriginalStylePaints = {};
+function toggleStylizedMode() {
+  stylizedMode = !stylizedMode;
+  document.body.classList.toggle('stylized-mode', stylizedMode);
+  setDockState('dock-stylized', stylizedMode);
+  var badge = document.getElementById('hud-badge');
+  if (badge) {
+    badge.textContent = stylizedMode
+      ? 'CHENNAI · STYLIZED 3D MAP'
+      : (lang === 'ta' ? 'சென்னை · 3D நகர வழிகாட்டி' : 'CHENNAI · 3D CITY GUIDE');
+  }
+  if (stylizedMode) {
+    is3d = true;
+    var btn3d = document.getElementById('btn-3d');
+    if (btn3d) btn3d.textContent = '3D';
+    map.easeTo({ pitch: 62, bearing: -18, zoom: Math.max(map.getZoom(), 14.2), duration: 900 });
+    applyStylizedMapStyle();
+    toast('🎨 Stylized 3D map layer enabled');
+  } else {
+    restoreStandardMapStyle();
+    map.easeTo({ pitch: is3d ? 52 : 0, bearing: -8, duration: 700 });
+    toast('Standard 3D map restored');
+  }
+}
+
+function applyStylizedMapStyle() {
+  if (!map.isStyleLoaded()) return;
+  if (map.getLayer('city-buildings-3d')) {
+    map.setLayoutProperty('city-buildings-3d', 'visibility', 'visible');
+    map.setPaintProperty('city-buildings-3d', 'fill-extrusion-color', [
+      'interpolate', ['linear'], ['coalesce', ['get', 'render_height'], ['get', 'height'], 8],
+      0, '#2e1065', 10, '#4c1d95', 20, '#0284c7', 35, '#06b6d4', 55, '#facc15'
+    ]);
+    map.setPaintProperty('city-buildings-3d', 'fill-extrusion-opacity', 0.92);
+  }
+  if (map.getLayer('landmark-massing')) {
+    map.setLayoutProperty('landmark-massing', 'visibility', 'visible');
+    map.setPaintProperty('landmark-massing', 'fill-extrusion-color', ['get', 'fnColor']);
+    map.setPaintProperty('landmark-massing', 'fill-extrusion-height', ['get', 'fnHeight']);
+  }
+  if (map.getLayer('landmark-labels')) {
+    map.setLayoutProperty('landmark-labels', 'visibility', 'visible');
+    map.setLayoutProperty('landmark-labels', 'text-field', ['get', lang === 'ta' ? 'tamil' : 'name']);
+    map.setPaintProperty('landmark-labels', 'text-color', '#facc15');
+    map.setPaintProperty('landmark-labels', 'text-halo-color', '#3b0764');
+  }
+  var layers = map.getStyle().layers || [];
+  layers.forEach(function(ly) {
+    if (ly.id.indexOf('city-buildings') >= 0 || ly.id.indexOf('landmark') >= 0) return;
+    try {
+      if (ly.type === 'background') {
+        if (!savedOriginalStylePaints[ly.id]) savedOriginalStylePaints[ly.id] = map.getPaintProperty(ly.id, 'background-color');
+        map.setPaintProperty(ly.id, 'background-color', '#1a2e22');
+      } else if (ly.type === 'fill') {
+        if (!savedOriginalStylePaints[ly.id]) savedOriginalStylePaints[ly.id] = map.getPaintProperty(ly.id, 'fill-color');
+        if (ly.id.indexOf('water') >= 0) map.setPaintProperty(ly.id, 'fill-color', '#0ea5e9');
+        else if (ly.id.indexOf('park') >= 0 || ly.id.indexOf('grass') >= 0 || ly.id.indexOf('wood') >= 0) map.setPaintProperty(ly.id, 'fill-color', '#22c55e');
+        else if (ly.id.indexOf('landuse') >= 0) map.setPaintProperty(ly.id, 'fill-color', '#1e1b4b');
+      } else if (ly.type === 'line' && (ly.id.indexOf('road') >= 0 || ly.id.indexOf('highway') >= 0 || ly.id.indexOf('street') >= 0)) {
+        if (!savedOriginalStylePaints[ly.id]) savedOriginalStylePaints[ly.id] = map.getPaintProperty(ly.id, 'line-color');
+        map.setPaintProperty(ly.id, 'line-color', '#312e81');
+      }
+    } catch (e) {}
+  });
+  if (map.getLayer('route-line')) map.setPaintProperty('route-line', 'line-color', '#facc15');
+}
+
+function restoreStandardMapStyle() {
+  if (!map.isStyleLoaded()) return;
+  if (map.getLayer('city-buildings-3d')) {
+    map.setPaintProperty('city-buildings-3d', 'fill-extrusion-color', [
+      'interpolate', ['linear'], ['zoom'], 12, '#283635', 15, '#596b58', 18, '#9a8066'
+    ]);
+    map.setPaintProperty('city-buildings-3d', 'fill-extrusion-opacity', 0.78);
+  }
+  if (map.getLayer('landmark-massing')) {
+    map.setPaintProperty('landmark-massing', 'fill-extrusion-color', ['get', 'color']);
+    map.setPaintProperty('landmark-massing', 'fill-extrusion-height', ['get', 'height']);
+  }
+  if (map.getLayer('landmark-labels')) {
+    map.setLayoutProperty('landmark-labels', 'text-field', ['get', lang === 'ta' ? 'tamil' : 'name']);
+    map.setPaintProperty('landmark-labels', 'text-color', '#f8fafc');
+    map.setPaintProperty('landmark-labels', 'text-halo-color', '#07090d');
+  }
+  Object.keys(savedOriginalStylePaints).forEach(function(layerId) {
+    var ly = map.getLayer(layerId);
+    if (!ly) return;
+    try {
+      if (ly.type === 'background') map.setPaintProperty(layerId, 'background-color', savedOriginalStylePaints[layerId]);
+      else if (ly.type === 'fill') map.setPaintProperty(layerId, 'fill-color', savedOriginalStylePaints[layerId]);
+      else if (ly.type === 'line') map.setPaintProperty(layerId, 'line-color', savedOriginalStylePaints[layerId]);
+    } catch (e) {}
+  });
+  if (map.getLayer('route-line')) map.setPaintProperty('route-line', 'line-color', '#c7f34b');
+}
+
+function renderPoiChips() {
+  var el = document.getElementById('poi-chips');
+  if (!el) return;
+  el.innerHTML = landmarks.map(function(l, idx) {
+    return '<button class="chip" onclick="flyToLandmark(' + idx + ')">📍 ' + escapeHtml(l.name) + '</button>';
+  }).join('');
+}
+
+function flyToLandmark(idx) {
+  var l = landmarks[idx];
+  if (!l || !l.coord || !l.coord[0]) return;
+  map.flyTo({ center: l.coord[0], zoom: 16.0, pitch: 60, bearing: -15, duration: 1000 });
+  toast('Viewing ' + (lang === 'ta' ? l.tamil : l.name));
+}
+
+function setQuickRoute(fromName, fromCoord, toName, toCoord) {
+  points.from = { name: fromName, coord: fromCoord };
+  points.to = { name: toName, coord: toCoord };
+  document.getElementById('from').value = fromName;
+  document.getElementById('to').value = toName;
+  updatePlaces();
+  switchTab('route', document.querySelectorAll('.nav-tab')[0]);
+  planRoute();
+}
+
+function renderPhrases() {
+  var el = document.getElementById('phrase-list');
+  if (!el) return;
+  el.innerHTML = tamilPhrases.map(function(p, idx) {
+    return '<div class="phrase-card"><div><b>' + escapeHtml(p.ta) + '</b><small>' + escapeHtml(p.en) + '</small></div>' +
+      '<button class="icon-btn" title="Speak phrase" onclick="speakPhrase(' + idx + ')">🔊</button></div>';
+  }).join('');
+}
+
+function speakPhrase(idx) {
+  var p = tamilPhrases[idx];
+  if (!p || !('speechSynthesis' in window)) { toast('Voice unavailable'); return; }
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(p.ta);
+  u.lang = 'ta-IN';
+  window.speechSynthesis.speak(u);
+  toast('Speaking Tamil phrase');
+}
+
+function renderSubwayControls() {
+  var el = document.getElementById('subway-status-list');
+  if (!el) return;
+  el.innerHTML = monsoonSubways.map(function(s, i) {
+    return '<div class="subway-toggle-row"><span>' + escapeHtml(s.name.split(' (')[0]) + '</span>' +
+      '<button class="' + (s.closed ? 'btn coral' : 'btn') + '" onclick="toggleSubwayClosed(' + i + ')">' + (s.closed ? 'CLOSED' : 'OPEN') + '</button></div>';
+  }).join('');
+}
+
+function toggleSubwayClosed(i) {
+  var s = monsoonSubways[i];
+  if (!s) return;
+  s.closed = !s.closed;
+  renderSubwayControls();
+  if (map.getSource('subways')) {
+    map.getSource('subways').setData({
+      type: 'FeatureCollection',
+      features: monsoonSubways.map(function(x) {
+        return { type: 'Feature', properties: { name: x.name, risk: x.closed ? 'CLOSED / WATERLOGGED' : x.risk, closed: x.closed ? 1 : 0 }, geometry: { type: 'Point', coordinates: x.coord } };
+      })
+    });
+  }
+  planRoute();
+  toast(s.name + (s.closed ? ' marked CLOSED' : ' marked OPEN'));
+}
+
+function haversineMeters(lon1, lat1, lon2, lat2) {
+  var dx = (lon2 - lon1) * 111320 * Math.cos(lat1 * Math.PI / 180);
+  var dy = (lat2 - lat1) * 110570;
+  return Math.round(Math.sqrt(dx * dx + dy * dy));
+}
+
+function getNearby500mSummary(lng, lat) {
+  var nearby = [];
+  essentials.forEach(function(e) {
+    var d = haversineMeters(lng, lat, e.coord[0], e.coord[1]);
+    if (d <= 650) nearby.push(e.name + ' (' + d + 'm)');
+  });
+  return nearby.length
+    ? 'Within 500m walk: ' + nearby.slice(0, 3).join(', ')
+    : 'Tap Essentials in Transit tab to scan nearby toilets/bus stops within 500m.';
+}
+
+function drawCatchmentRing(lng, lat, label) {
+  var src = map.getSource('catchment-ring');
+  if (!src) return;
+  var pts = [], steps = 36, rKm = 0.5;
+  for (var i = 0; i <= steps; i++) {
+    var ang = (i / steps) * Math.PI * 2;
+    var dLat = (rKm / 110.57) * Math.sin(ang);
+    var dLng = (rKm / (111.32 * Math.cos(lat * Math.PI / 180))) * Math.cos(ang);
+    pts.push([lng + dLng, lat + dLat]);
+  }
+  src.setData({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } });
+  var summary = getNearby500mSummary(lng, lat);
+  var statusEl = document.getElementById('overpass-status');
+  if (statusEl) statusEl.textContent = label + ' · ' + summary;
+  toast('500m walk ring: ' + label);
+}
+
+function renderItHubChips() {
+  var el = document.getElementById('it-hub-chips');
+  if (!el) return;
+  el.innerHTML = itCorridorHubs.map(function(h, idx) {
+    return '<button class="chip" onclick="selectItHub(' + idx + ')">💼 ' + escapeHtml(h.name.split(' (')[0]) + '</button>';
+  }).join('');
+}
+
+function selectItHub(idx) {
+  var h = itCorridorHubs[idx];
+  if (!h) return;
+  points.to = { name: h.name, coord: h.coord };
+  document.getElementById('to').value = h.name;
+  updatePlaces();
+  map.flyTo({ center: h.coord, zoom: 14.5 });
+  switchTab('route', document.querySelectorAll('.nav-tab')[0]);
+  planRoute();
+  toast(h.name + ' · Nearest: ' + h.nearest);
+}
+
+function fetchOverpassDiscovery(amenity, label, btn) {
+  var c = map.getCenter();
+  var delta = 0.022;
+  var bbox = (c.lat - delta).toFixed(4) + ',' + (c.lng - delta).toFixed(4) + ',' + (c.lat + delta).toFixed(4) + ',' + (c.lng + delta).toFixed(4);
+  var filter = amenity === 'museum'
+    ? 'node["tourism"="museum"](' + bbox + ');way["tourism"="museum"](' + bbox + ');'
+    : 'node["amenity"="' + amenity + '"](' + bbox + ');way["amenity"="' + amenity + '"](' + bbox + ');';
+  var query = '[out:json][timeout:15];(' + filter + ');out center 35;';
+  var st = document.getElementById('discovery-status');
+  if (st) st.textContent = 'Searching ' + label + ' nearby…';
+
+  fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query })
+    .then(function(r) { if (!r.ok) throw Error('disc'); return r.json(); })
+    .then(function(data) {
+      var feats = (data.elements || []).map(function(el) {
+        var lon = el.lon || (el.center && el.center.lon);
+        var lat = el.lat || (el.center && el.center.lat);
+        if (!lon || !lat) return null;
+        var nm = (el.tags && (el.tags.name || el.tags['name:en'])) || label;
+        return { type: 'Feature', properties: { name: nm, kind: label }, geometry: { type: 'Point', coordinates: [lon, lat] } };
+      }).filter(Boolean);
+      if (!feats.length) {
+        if (st) st.textContent = 'No ' + label + ' found in this view—pan closer to city center.';
+        return;
+      }
+      map.getSource('essentials').setData({ type: 'FeatureCollection', features: feats });
+      ['essential-points', 'essential-labels'].forEach(function(id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
+      setDockState('dock-essentials', true);
+      if (st) st.textContent = 'Found ' + feats.length + ' ' + label + ' spots on the map.';
+      toast('Loaded ' + feats.length + ' ' + label);
+    })
+    .catch(function() {
+      if (st) st.textContent = 'Live lookup busy—try again in a moment.';
+    });
+}
+
+function toggleUpcomingPhase2() {
+  var firstId = 'upcoming-' + upcomingPhase2Corridors[0].id;
+  if (!map.getLayer(firstId)) return;
+  var visible = map.getLayoutProperty(firstId, 'visibility') !== 'none';
+  upcomingPhase2Corridors.forEach(function(c) {
+    if (map.getLayer('upcoming-' + c.id)) map.setLayoutProperty('upcoming-' + c.id, 'visibility', visible ? 'none' : 'visible');
+  });
+  setDockState('dock-p2-upcoming', !visible);
+  toast(visible ? 'Upcoming Phase 2 corridors hidden' : 'Showing upcoming Phase 2 lines (2027–28 targets)');
+}
+
+function highlightBusCorridor() {
+  var sel = document.getElementById('bus-corridor-select');
+  var info = document.getElementById('bus-corridor-info');
+  var src = map.getSource('bus-corridor');
+  if (!sel || !src) return;
+  var key = sel.value;
+  if (!key || !busCorridors[key]) {
+    src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] } });
+    if (info) info.textContent = 'Select a bus corridor to plot stops on the map.';
+    return;
+  }
+  var b = busCorridors[key];
+  src.setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: b.coords } });
+  map.fitBounds([b.coords[0], b.coords[b.coords.length - 1]], { padding: 80, maxZoom: 13 });
+  if (info) info.textContent = 'Plotted ' + b.label;
+  toast('Showing MTC ' + key);
+}
+
+function narrateTrailStop() {
+  var t = heritageTrails[activeTrailIdx] || heritageTrails[0];
+  if (!('speechSynthesis' in window)) { toast('Voice unavailable'); return; }
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(lang === 'ta' ? t.noteTa : t.noteEn);
+  u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
+  window.speechSynthesis.speak(u);
+  toast('Narrating ' + t.name);
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.nav-tab').forEach(function(t) { t.classList.remove('active'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  var pane = document.getElementById('tab-' + id);
+  if (pane) pane.classList.add('active');
+}
+
+function toggleOpacityDrawer() {
+  var d = document.getElementById('opacity-drawer');
+  if (d) d.classList.toggle('show');
+}
+
+function setDockState(btnId, isOn) {
+  var b = document.getElementById(btnId);
+  if (!b) return;
+  if (isOn) b.classList.add('on');
+  else b.classList.remove('on');
+}
+
+function checkRouteElevationFree(a, b) {
+  var box = document.getElementById('elevation-box');
+  if (!box) return;
+  var lats = [], lons = [];
+  for (var i = 0; i <= 8; i++) {
+    var t = i / 8;
+    lats.push((a[1] + (b[1] - a[1]) * t).toFixed(4));
+    lons.push((a[0] + (b[0] - a[0]) * t).toFixed(4));
+  }
+  box.style.display = 'inline-flex';
+  box.textContent = '⛰️ Sampling SRTM elevation…';
+  fetch('https://api.open-meteo.com/v1/elevation?latitude=' + lats.join(',') + '&longitude=' + lons.join(','))
+    .then(function(r) { if (!r.ok) throw Error('elev'); return r.json(); })
+    .then(function(d) {
+      if (d && Array.isArray(d.elevation) && d.elevation.length) {
+        var minE = Math.min.apply(null, d.elevation).toFixed(1);
+        var maxE = Math.max.apply(null, d.elevation).toFixed(1);
+        box.textContent = '⛰️ Elevation: Min ' + minE + 'm · Max ' + maxE + 'm' + (Number(minE) <= 4 ? ' (Low-lying zone)' : '');
+      } else {
+        box.textContent = '⛰️ Elevation unavailable.';
+      }
+    })
+    .catch(function() { box.textContent = '⛰️ Elevation offline.'; });
+}
+
+function loadBundledCumtaStops() {
+  fetch('./cumta-stops.json')
+    .then(function(r) { if (!r.ok) throw Error('cumta'); return r.json(); })
+    .then(function(data) {
+      var stops = data && data.stops;
+      if (!Array.isArray(stops)) return;
+      stops.forEach(function(s) {
+        var exists = localPlaces.some(function(p) { return p.name.toLowerCase() === s.nameEnglish.toLowerCase(); });
+        if (!exists && typeof s.lat === 'number' && typeof s.lon === 'number') {
+          localPlaces.push({ name: s.nameEnglish, tamil: s.nameTamil || s.nameEnglish, coord: [s.lon, s.lat] });
+        }
+      });
+    })
+    .catch(function() {});
+}
+
+map.on('load', function() {
+  map.addSource('journey-vehicle', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', properties: { title: '📱 You (GPS)' }, geometry: { type: 'Point', coordinates: points.from.coord } }]
+    }
+  });
+  map.addLayer({ id: 'journey-vehicle-halo', type: 'circle', source: 'journey-vehicle', paint: { 'circle-radius': 15, 'circle-color': '#22d3ee', 'circle-opacity': 0.28 } });
+  map.addLayer({ id: 'journey-vehicle-dot', type: 'circle', source: 'journey-vehicle', paint: { 'circle-radius': 8.5, 'circle-color': '#22d3ee', 'circle-stroke-color': '#07090d', 'circle-stroke-width': 2.5 } });
+  map.addLayer({ id: 'journey-vehicle-label', type: 'symbol', source: 'journey-vehicle', layout: { 'text-field': ['get', 'title'], 'text-size': 13, 'text-offset': [0, -1.5], 'text-anchor': 'bottom' }, paint: { 'text-color': '#fef08a', 'text-halo-color': '#07090d', 'text-halo-width': 2.5 } });
+
+  map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route', paint: { 'line-color': '#c7f34b', 'line-width': 6, 'line-opacity': 0.95 } });
+
+  map.addSource('bus-corridor', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } } });
+  map.addLayer({ id: 'bus-corridor-line', type: 'line', source: 'bus-corridor', paint: { 'line-color': '#38bdf8', 'line-width': 4, 'line-dasharray': [2, 2], 'line-opacity': 0.9 } });
+
+  map.addSource('catchment-ring', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[]] } } });
+  map.addLayer({ id: 'catchment-fill', type: 'fill', source: 'catchment-ring', paint: { 'fill-color': '#38bdf8', 'fill-opacity': 0.14 } });
+  map.addLayer({ id: 'catchment-outline', type: 'line', source: 'catchment-ring', paint: { 'line-color': '#38bdf8', 'line-width': 2 } });
+
+  map.addSource('places', { type: 'geojson', data: placeFeatures() });
+  map.addLayer({
+    id: 'place-points',
+    type: 'circle',
+    source: 'places',
+    paint: {
+      'circle-radius': 8,
+      'circle-color': ['match', ['get', 'role'], 'from', '#c7f34b', 'to', '#ff7a5c', '#38bdf8'],
+      'circle-stroke-color': '#07090d',
+      'circle-stroke-width': 2.5
+    }
+  });
+
+  var sources = map.getStyle().sources || {};
+  var buildingSource = sources.openmaptiles ? 'openmaptiles' : (sources.composite ? 'composite' : null);
+  if (buildingSource) {
+    map.addLayer({
+      id: 'city-buildings-3d',
+      type: 'fill-extrusion',
+      source: buildingSource,
+      'source-layer': 'building',
+      minzoom: 12,
+      paint: {
+        'fill-extrusion-color': ['interpolate', ['linear'], ['zoom'], 12, '#283635', 15, '#596b58', 18, '#9a8066'],
+        'fill-extrusion-height': ['coalesce', ['get', 'render_height'], ['get', 'height'], 8],
+        'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+        'fill-extrusion-opacity': 0.78,
+        'fill-extrusion-vertical-gradient': true
+      }
+    });
+  }
+
+  map.addSource('landmarks-3d', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: landmarks.map(function(l) {
+        return { type: 'Feature', properties: { name: l.name, tamil: l.tamil, height: l.height, fnHeight: l.fnHeight, color: l.color, fnColor: l.fnColor }, geometry: { type: 'Polygon', coordinates: [l.coord] } };
+      })
+    }
+  });
+  map.addLayer({ id: 'landmark-massing', type: 'fill-extrusion', source: 'landmarks-3d', minzoom: 11, paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'height'], 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 0.92, 'fill-extrusion-vertical-gradient': true } });
+  map.addLayer({ id: 'landmark-labels', type: 'symbol', source: 'landmarks-3d', layout: { 'text-field': ['get', 'name'], 'text-size': 11, 'text-offset': [0, 1.3], 'text-anchor': 'top' }, paint: { 'text-color': '#f8fafc', 'text-halo-color': '#07090d', 'text-halo-width': 2 } });
+
+  map.addSource('metro-lines', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: metroLines.map(function(line) {
+        return { type: 'Feature', properties: { name: line.name, color: line.color }, geometry: { type: 'LineString', coordinates: line.coordinates } };
+      })
+    }
+  });
+  metroLines.forEach(function(line) {
+    map.addLayer({ id: 'metro-' + line.id, type: 'line', source: 'metro-lines', filter: ['==', ['get', 'name'], line.name], paint: { 'line-color': line.color, 'line-width': 5, 'line-opacity': 0.9 } });
+  });
+
+  map.addSource('metro-stations', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: metroStations.map(function(st) {
+        return { type: 'Feature', properties: { name: st.name, tamil: st.tamil, line: st.line, fare: st.fare, exitHint: st.exitHint || '' }, geometry: { type: 'Point', coordinates: st.coord } };
+      })
+    }
+  });
+  map.addLayer({ id: 'metro-station-points', type: 'circle', source: 'metro-stations', minzoom: 11, paint: { 'circle-radius': 5.5, 'circle-color': ['match', ['get', 'line'], 'Blue', '#36a8ff', 'Green', '#68e67b', '#ffd166'], 'circle-stroke-color': '#07090d', 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'metro-station-labels', type: 'symbol', source: 'metro-stations', minzoom: 12.5, layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-offset': [0, 1.15], 'text-anchor': 'top' }, paint: { 'text-color': '#dbeafe', 'text-halo-color': '#07090d', 'text-halo-width': 1.8 } });
+
+  map.addSource('phase2-lines', {
+    type: 'geojson',
+    data: { type: 'Feature', properties: { name: phase2Corridor.name }, geometry: { type: 'LineString', coordinates: phase2Corridor.coordinates } }
+  });
+  map.addLayer({ id: 'phase2-yellow-line', type: 'line', source: 'phase2-lines', paint: { 'line-color': '#eab308', 'line-width': 5, 'line-opacity': 0.92 } });
+
+  map.addSource('phase2-stations', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: phase2Stations.map(function(st) {
+        return { type: 'Feature', properties: { name: st.name, tamil: st.tamil, line: st.line, fare: st.fare, exitHint: st.exitHint || '' }, geometry: { type: 'Point', coordinates: st.coord } };
+      })
+    }
+  });
+  map.addLayer({ id: 'phase2-station-points', type: 'circle', source: 'phase2-stations', minzoom: 10.5, paint: { 'circle-radius': 6, 'circle-color': '#eab308', 'circle-stroke-color': '#07090d', 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'phase2-station-labels', type: 'symbol', source: 'phase2-stations', minzoom: 11.5, layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-offset': [0, 1.15], 'text-anchor': 'top' }, paint: { 'text-color': '#fef08a', 'text-halo-color': '#07090d', 'text-halo-width': 1.8 } });
+
+
+  map.addSource('upcoming-p2-lines', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: upcomingPhase2Corridors.map(function(c) {
+        return { type: 'Feature', properties: { name: c.name, color: c.color }, geometry: { type: 'LineString', coordinates: c.coordinates } };
+      })
+    }
+  });
+  upcomingPhase2Corridors.forEach(function(c) {
+    map.addLayer({
+      id: 'upcoming-' + c.id,
+      type: 'line',
+      source: 'upcoming-p2-lines',
+      filter: ['==', ['get', 'name'], c.name],
+      layout: { visibility: 'none' },
+      paint: { 'line-color': c.color, 'line-width': 3.5, 'line-dasharray': [3, 3], 'line-opacity': 0.85 }
+    });
+  });
+
+  map.addSource('suburban-lines', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: suburbanCorridors.map(function(line) {
+        return { type: 'Feature', properties: { name: line.name, color: line.color }, geometry: { type: 'LineString', coordinates: line.coordinates } };
+      })
+    }
+  });
+  suburbanCorridors.forEach(function(line) {
+    map.addLayer({ id: 'suburban-' + line.id, type: 'line', source: 'suburban-lines', filter: ['==', ['get', 'name'], line.name], paint: { 'line-color': line.color, 'line-width': 3.5, 'line-dasharray': [4, 2], 'line-opacity': 0.88 } });
+  });
+
+  map.addSource('suburban-stations', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: suburbanStations.map(function(st) {
+        return { type: 'Feature', properties: { name: st.name, tamil: st.tamil, line: st.line }, geometry: { type: 'Point', coordinates: st.coord } };
+      })
+    }
+  });
+  map.addLayer({ id: 'suburban-station-points', type: 'circle', source: 'suburban-stations', minzoom: 10.5, paint: { 'circle-radius': 5.5, 'circle-color': '#e879f9', 'circle-stroke-color': '#07090d', 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'suburban-station-labels', type: 'symbol', source: 'suburban-stations', minzoom: 12, layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-offset': [0, 1.15], 'text-anchor': 'top' }, paint: { 'text-color': '#f5d0fe', 'text-halo-color': '#07090d', 'text-halo-width': 1.8 } });
+
+  map.addSource('subways', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: monsoonSubways.map(function(s) {
+        return { type: 'Feature', properties: { name: s.name, risk: s.risk, closed: 0 }, geometry: { type: 'Point', coordinates: s.coord } };
+      })
+    }
+  });
+  map.addLayer({ id: 'subway-points', type: 'circle', source: 'subways', paint: { 'circle-radius': 7, 'circle-color': ['case', ['==', ['get', 'closed'], 1], '#ef4444', '#ff7a5c'], 'circle-stroke-color': '#1a0905', 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'subway-labels', type: 'symbol', source: 'subways', minzoom: 12, layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-offset': [0, 1.25], 'text-anchor': 'top' }, paint: { 'text-color': '#ffb4a2', 'text-halo-color': '#07090d', 'text-halo-width': 1.8 } });
+
+  var nasaDate = new Date(Date.now() - 172800000).toISOString().slice(0, 10);
+  var base = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
+  map.addSource('nasa-earth', { type: 'raster', tiles: [base + 'VIIRS_SNPP_CorrectedReflectance_TrueColor/default/' + nasaDate + '/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 9, attribution: 'NASA GIBS' });
+  map.addLayer({ id: 'nasa-earth-layer', type: 'raster', source: 'nasa-earth', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.58 } });
+
+  map.addSource('nasa-heat', { type: 'raster', tiles: [base + 'MODIS_Terra_L3_Land_Surface_Temp_Daily_Day/default/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 7, attribution: 'NASA GIBS' });
+  map.addLayer({ id: 'nasa-heat-layer', type: 'raster', source: 'nasa-heat', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.68 } });
+
+  map.addSource('nasa-vegetation', { type: 'raster', tiles: [base + 'MODIS_Terra_NDVI_8Day/default/GoogleMapsCompatible_Level9/{z}/{y}/{x}.png'], tileSize: 256, maxzoom: 9, attribution: 'NASA GIBS' });
+  map.addLayer({ id: 'nasa-vegetation-layer', type: 'raster', source: 'nasa-vegetation', layout: { visibility: 'none' }, paint: { 'raster-opacity': 0.58 } });
+
+  map.addSource('essentials', {
+    type: 'geojson',
+    data: {
+      type: 'FeatureCollection',
+      features: essentials.map(function(p) {
+        return { type: 'Feature', properties: { name: p.name, kind: p.kind }, geometry: { type: 'Point', coordinates: p.coord } };
+      })
+    }
+  });
+  map.addLayer({ id: 'essential-points', type: 'circle', source: 'essentials', paint: { 'circle-radius': 7, 'circle-color': '#38bdf8', 'circle-stroke-color': '#071518', 'circle-stroke-width': 2 } });
+  map.addLayer({ id: 'essential-labels', type: 'symbol', source: 'essentials', minzoom: 12, layout: { 'text-field': ['get', 'name'], 'text-size': 10, 'text-offset': [0, 1.2] }, paint: { 'text-color': '#bae6fd', 'text-halo-color': '#07090d', 'text-halo-width': 2 } });
+
+  renderPoiChips();
+  renderItHubChips();
+  renderPhrases();
+  renderSubwayControls();
+  loadBundledCumtaStops();
+  planRoute();
+  loadLiveData(13.0827, 80.2707);
+  renderSavedRoutes();
+  renderFeedbackHistory();
+});
+
+var moveTimer = null;
+map.on('moveend', function() {
+  clearTimeout(moveTimer);
+  moveTimer = setTimeout(function() {
+    var c = map.getCenter();
+    loadLiveData(c.lat, c.lng);
+  }, 900);
+});
+
+function placeFeatures() {
+  return {
+    type: 'FeatureCollection',
+    features: ['from', 'to'].map(function(k) {
+      return { type: 'Feature', properties: { role: k, name: points[k].name }, geometry: { type: 'Point', coordinates: points[k].coord } };
+    })
+  };
+}
+function updatePlaces() {
+  var s = map.getSource('places');
+  if (s) s.setData(placeFeatures());
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c]; });
+}
+function escapeJsStr(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+function remoteSearchPlace(which) {
+  var q = document.getElementById(which).value.trim();
+  if (!q) { toast('Type a place name first'); return; }
+  var box = document.getElementById(which + '-results');
+  box.style.display = 'block';
+  box.innerHTML = '<div class="result">Searching Chennai…</div>';
+  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&countrycodes=in&accept-language=en&q=' + encodeURIComponent(q + ', Chennai, India'), { headers: { 'Accept': 'application/json' } })
+    .then(function(r) { if (!r.ok) throw Error('search'); return r.json(); })
+    .then(function(items) {
+      if (!items.length) { box.innerHTML = '<div class="result">No place found.</div>'; return; }
+      box.innerHTML = items.map(function(item) {
+        return '<div class="result" data-lat="' + item.lat + '" data-lon="' + item.lon + '" data-name="' + escapeHtml(item.display_name) + '">' + escapeHtml(item.display_name) + '</div>';
+      }).join('');
+      box.querySelectorAll('.result[data-lat]').forEach(function(el) {
+        el.onclick = function() {
+          points[which] = { name: el.dataset.name.split(',')[0], coord: [Number(el.dataset.lon), Number(el.dataset.lat)] };
+          document.getElementById(which).value = points[which].name;
+          box.style.display = 'none';
+          updatePlaces();
+          map.flyTo({ center: points[which].coord, zoom: 14 });
+          toast(which.toUpperCase() + ' selected');
+        };
+      });
+    })
+    .catch(function() { box.innerHTML = '<div class="result">Search unavailable offline.</div>'; });
+}
+
+function searchPlace(which) {
+  var q = document.getElementById(which).value.trim().toLowerCase();
+  if (!q) { toast('Type a place name first'); return; }
+  var box = document.getElementById(which + '-results');
+  var matches = localPlaces.filter(function(p) { return p.name.toLowerCase().indexOf(q) >= 0 || p.tamil.indexOf(q) >= 0; });
+  if (!matches.length) { remoteSearchPlace(which); return; }
+  box.style.display = 'block';
+  box.innerHTML = matches.map(function(p) {
+    return '<div class="result" data-lat="' + p.coord[1] + '" data-lon="' + p.coord[0] + '" data-name="' + escapeHtml(lang === 'ta' ? p.tamil : p.name) + '">' + escapeHtml(lang === 'ta' ? p.tamil : p.name) + ' <span style="color:var(--muted);font-size:11px">· Chennai</span></div>';
+  }).join('');
+  box.querySelectorAll('.result[data-lat]').forEach(function(el) {
+    el.onclick = function() {
+      points[which] = { name: el.dataset.name, coord: [Number(el.dataset.lon), Number(el.dataset.lat)] };
+      document.getElementById(which).value = points[which].name;
+      box.style.display = 'none';
+      updatePlaces();
+      map.flyTo({ center: points[which].coord, zoom: 14 });
+      toast(which.toUpperCase() + ' selected');
+    };
+  });
+}
+
+function mapSearch() {
+  var q = document.getElementById('map-search-input');
+  if (!q || !q.value.trim()) { toast('Type a place to search'); return; }
+  document.getElementById('to').value = q.value.trim();
+  switchTab('route', document.querySelectorAll('.nav-tab')[0]);
+  searchPlace('to');
+}
+
+function checkRouteSubwayProximity(coords) {
+  var near = [], closedNear = [];
+  monsoonSubways.forEach(function(sub) {
+    for (var i = 0; i < coords.length; i += 3) {
+      var dx = (coords[i][0] - sub.coord[0]) * 111.32 * Math.cos(sub.coord[1] * Math.PI / 180);
+      var dy = (coords[i][1] - sub.coord[1]) * 110.57;
+      if (Math.sqrt(dx * dx + dy * dy) < 0.45) {
+        near.push(sub.name);
+        if (sub.closed) closedNear.push(sub.name);
+        break;
+      }
+    }
+  });
+  return { near: near, closedNear: closedNear };
+}
+
+function routeCacheKey() {
+  var mode = (document.getElementById('route-mode') || {}).value || 'driving';
+  return 'exploreChennaiRoute:' + mode + ':' + points.from.coord.join(',') + '>' + points.to.coord.join(',');
+}
+
+function renderCachedRoute(payload, offline) {
+  var r = payload.route, a = points.from.coord, b = points.to.coord;
+  if (!map.getSource('route')) return;
+  lastRouteCoords = (r.geometry && r.geometry.coordinates) || [a, b];
+  animStepIndex = 0;
+  setVehicleAt(lastRouteCoords[0]);
+  map.getSource('route').setData({ type: 'Feature', geometry: r.geometry });
+  map.fitBounds([[Math.min(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.max(a[1], b[1])]], { padding: 90, maxZoom: 14 });
+  var subCheck = checkRouteSubwayProximity(lastRouteCoords);
+  var riskHtml = '';
+  if (subCheck.closedNear.length) {
+    riskHtml = '<div class="badge warn">🚫 CLOSED subway on route: ' + escapeHtml(subCheck.closedNear.join(', ')) + '</div>';
+  } else if (subCheck.near.length) {
+    riskHtml = '<div class="badge warn">⚠️ Passes near ' + escapeHtml(subCheck.near.join(', ')) + ' — monsoon watch</div>';
+  } else {
+    riskHtml = '<div class="badge ok">✓ Clear of flood-watch subways</div>';
+  }
+  document.getElementById('status').textContent = (offline ? 'Cached local ' : '') + 'route active';
+  document.getElementById('route-summary').innerHTML =
+    '<div class="route-headline">' + escapeHtml(points.from.name) + ' → ' + escapeHtml(points.to.name) + '</div>' +
+    '<div class="route-meta">' + (r.distance / 1000).toFixed(1) + ' km · ~' + Math.round(r.duration / 60) + ' min' + (offline ? ' (offline cache)' : '') + '</div>' +
+    riskHtml;
+
+  var fares = estimateChennaiFares(r.distance);
+  var hr = new Date().getHours();
+  var lateGuard = (hr >= 22 || hr < 5)
+    ? '<div class="badge warn">🌙 Late-night window (10PM–5AM): Metro/Suburban services wind down; Auto 1.5× applies</div>'
+    : '<div class="badge info">⏱️ Include ~6–8m walk buffer at rail/metro interchanges</div>';
+  var fareEl = document.getElementById('fare-estimator');
+  if (fareEl) {
+    fareEl.innerHTML =
+      '<div class="fare-box"><small>🛺 TN Auto Meter (2026)</small><b>~₹' + fares.autoFare + '</b><span>' + (fares.isNight ? 'Night 1.5× (10PM–5AM)' : '₹50 base + ₹25/km') + '</span></div>' +
+      '<div class="fare-box"><small>🚇 CMRL Metro Est.</small><b>₹' + fares.metroCard + ' – ₹' + fares.metroToken + '</b><span>NCMC/QR 20% off</span></div>' +
+      '<div class="fare-box"><small>🚌 MTC Bus (Ord / Exp)</small><b>₹' + fares.busOrd + ' / ₹' + fares.busExp + '</b><span>Stage-wise tariff</span></div>' +
+      '<div class="fare-box"><small>⚡ MTC Deluxe / E-AC</small><b>₹' + fares.busDlx + ' / ₹' + fares.busAc + '</b><span>Electric &amp; AC slabs</span></div>';
+  }
+  var sumEl = document.getElementById('route-summary');
+  if (sumEl && sumEl.innerHTML.indexOf('Late-night window') === -1 && sumEl.innerHTML.indexOf('walk buffer') === -1) {
+    sumEl.innerHTML += lateGuard;
+  }
+  checkRouteElevationFree(a, b);
+}
+
+function planRoute() {
+  if (!map.getSource('route')) return;
+  var a = points.from.coord, b = points.to.coord, mode = (document.getElementById('route-mode') || {}).value || 'driving', key = routeCacheKey();
+  if (!navigator.onLine) {
+    try { var cached = JSON.parse(localStorage.getItem(key) || 'null'); if (cached) { renderCachedRoute(cached, true); return; } } catch (e) {}
+    document.getElementById('status').textContent = 'Offline and no cached route';
+    return;
+  }
+  document.getElementById('status').textContent = 'Calculating ' + mode + ' route…';
+  fetch('https://router.project-osrm.org/route/v1/' + mode + '/' + a[0] + ',' + a[1] + ';' + b[0] + ',' + b[1] + '?overview=full&geometries=geojson')
+    .then(function(r) { if (!r.ok) throw Error('route'); return r.json(); })
+    .then(function(data) {
+      var r = data.routes && data.routes[0];
+      if (!r) throw Error('route');
+      var payload = { route: r, cachedAt: new Date().toISOString() };
+      try { localStorage.setItem(key, JSON.stringify(payload)); } catch (e) {}
+      renderCachedRoute(payload, false);
+      document.getElementById('status').textContent = 'Route loaded via OSRM';
+    })
+    .catch(function() {
+      try { var cached = JSON.parse(localStorage.getItem(key) || 'null'); if (cached) { renderCachedRoute(cached, true); return; } } catch (e) {}
+      document.getElementById('status').textContent = 'Route unavailable';
+      toast('Could not load route');
+    });
+}
+
+function loadTrail(idx) {
+  var t = heritageTrails[idx];
+  if (!t) return;
+  activeTrailIdx = idx;
+  points.from = t.from; points.to = t.to;
+  document.getElementById('from').value = t.from.name;
+  document.getElementById('to').value = t.to.name;
+  document.getElementById('route-mode').value = t.mode;
+  updatePlaces();
+  switchTab('route', document.querySelectorAll('.nav-tab')[0]);
+  planRoute();
+  toast('Trail loaded: ' + t.name);
+}
+
+function swapPlaces() {
+  var t = points.from; points.from = points.to; points.to = t;
+  document.getElementById('from').value = points.from.name;
+  document.getElementById('to').value = points.to.name;
+  updatePlaces();
+  planRoute();
+}
+
+function setPinAsDestination(lng, lat, label) {
+  points.to = { name: label || 'Map pin', coord: [Number(lng.toFixed(5)), Number(lat.toFixed(5))] };
+  document.getElementById('to').value = points.to.name;
+  updatePlaces();
+  planRoute();
+  toast('Routing to: ' + points.to.name);
+}
+
+function fetchOverpassEssentials(tag, btn) {
+  var c = map.getCenter();
+  var delta = 0.025;
+  var bbox = (c.lat - delta).toFixed(4) + ',' + (c.lng - delta).toFixed(4) + ',' + (c.lat + delta).toFixed(4) + ',' + (c.lng + delta).toFixed(4);
+  var keyTag = tag === 'bus_stop' ? 'node["highway"="bus_stop"](' + bbox + ');' : 'node["amenity"="' + tag + '"](' + bbox + ');way["amenity"="' + tag + '"](' + bbox + ');';
+  var query = '[out:json][timeout:15];(' + keyTag + ');out center 40;';
+  document.querySelectorAll('#essential-chips .chip').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+  document.getElementById('overpass-status').textContent = 'Searching OpenStreetMap for ' + tag.replace('_', ' ') + '…';
+
+  fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: query })
+    .then(function(r) { if (!r.ok) throw Error('overpass'); return r.json(); })
+    .then(function(data) {
+      var feats = (data.elements || []).map(function(el) {
+        var lon = el.lon || (el.center && el.center.lon);
+        var lat = el.lat || (el.center && el.center.lat);
+        if (!lon || !lat) return null;
+        var label = (el.tags && (el.tags.name || el.tags['name:en'])) || (tag.replace('_', ' ').toUpperCase());
+        return { type: 'Feature', properties: { name: label, kind: tag }, geometry: { type: 'Point', coordinates: [lon, lat] } };
+      }).filter(Boolean);
+
+      if (!feats.length) {
+        document.getElementById('overpass-status').textContent = 'No ' + tag.replace('_', ' ') + ' found in this view.';
+        return;
+      }
+      map.getSource('essentials').setData({ type: 'FeatureCollection', features: feats });
+      ['essential-points', 'essential-labels'].forEach(function(id) { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'visible'); });
+      setDockState('dock-essentials', true);
+      document.getElementById('overpass-status').textContent = 'Loaded ' + feats.length + ' live ' + tag.replace('_', ' ') + ' spots.';
+      toast('Loaded ' + feats.length + ' ' + tag.replace('_', ' '));
+    })
+    .catch(function() {
+      document.getElementById('overpass-status').textContent = 'Overpass busy. Using local essentials.';
+      toast('Live OSM lookup unavailable');
+    });
+}
+
+/* Developer App Feedback (App Bugs & New Feature Ideas Only) */
+function saveDeveloperFeedback() {
+  var kind = (document.getElementById('fb-type') || {}).value || 'Feature Request';
+  var txt = ((document.getElementById('fb-text') || {}).value || '').trim();
+  if (!txt) { toast('Write your bug report or feature idea first'); return; }
+  var list = JSON.parse(localStorage.getItem('exploreChennaiDevFeedback') || '[]');
+  var item = {
+    id: 'FB-' + Date.now().toString().slice(-6),
+    type: kind,
+    message: txt,
+    mapCenter: [Number(map.getCenter().lng.toFixed(4)), Number(map.getCenter().lat.toFixed(4))],
+    createdAt: new Date().toLocaleString()
+  };
+  list.unshift(item);
+  try { localStorage.setItem('exploreChennaiDevFeedback', JSON.stringify(list.slice(0, 40))); } catch (e) {}
+  latestFeedbackText = '[Explore Chennai ' + item.id + '] ' + item.type + '\nDetails: ' + item.message + '\nMap View: ' + item.mapCenter[1] + ', ' + item.mapCenter[0];
+  var prev = document.getElementById('fb-preview');
+  if (prev) { prev.textContent = latestFeedbackText; prev.style.display = 'block'; }
+  document.getElementById('fb-text').value = '';
+  renderFeedbackHistory();
+  toast('Saved feedback ' + item.id);
+}
+
+function copyDeveloperFeedback() {
+  if (!latestFeedbackText) { saveDeveloperFeedback(); }
+  if (!latestFeedbackText) return;
+  if (navigator.clipboard) navigator.clipboard.writeText(latestFeedbackText).then(function() { toast('Feedback copied'); });
+}
+
+function shareDeveloperFeedback() {
+  if (!latestFeedbackText) { saveDeveloperFeedback(); }
+  if (!latestFeedbackText) return;
+  if (navigator.share) navigator.share({ title: 'Explore Chennai App Feedback', text: latestFeedbackText }).catch(function() {});
+  else copyDeveloperFeedback();
+}
+
+function renderFeedbackHistory() {
+  var list = JSON.parse(localStorage.getItem('exploreChennaiDevFeedback') || '[]');
+  var countEl = document.getElementById('fb-count');
+  var box = document.getElementById('fb-history-list');
+  if (countEl) countEl.textContent = list.length;
+  if (!box) return;
+  box.innerHTML = list.slice(0, 6).map(function(x) {
+    return '<div class="tip-box"><b>' + escapeHtml(x.type) + ' (' + escapeHtml(x.id) + ')</b><div>' + escapeHtml(x.message) + '</div><small style="color:var(--muted)">' + escapeHtml(x.createdAt) + '</small></div>';
+  }).join('');
+}
+
+function exportFeedbackJson() {
+  var list = JSON.parse(localStorage.getItem('exploreChennaiDevFeedback') || '[]');
+  var blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'explore-chennai-feedback.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Exported ' + list.length + ' feedback items');
+}
+
+function clearFeedbackLog() {
+  localStorage.removeItem('exploreChennaiDevFeedback');
+  latestFeedbackText = '';
+  var prev = document.getElementById('fb-preview');
+  if (prev) prev.style.display = 'none';
+  renderFeedbackHistory();
+  toast('Feedback log cleared');
+}
+
+map.on('click', 'metro-station-points', function(e) {
+  var p = e.features && e.features[0]; if (!p) return;
+  var safeName = escapeJsStr(escapeHtml(p.properties.name));
+  drawCatchmentRing(e.lngLat.lng, e.lngLat.lat, p.properties.name);
+  new maplibregl.Popup({ closeButton: true, offset: 12 })
+    .setLngLat(e.lngLat)
+    .setHTML('<strong>🚇 ' + escapeHtml(p.properties.name) + '</strong><div style="color:#94a3b8;font-size:12px">' + escapeHtml(p.properties.tamil) + ' · ' + escapeHtml(p.properties.line) + '</div><div style="margin-top:4px;font-size:11px;color:#c7f34b">Fare: ' + escapeHtml(p.properties.fare || '₹10–₹50') + ' · NCMC 20% off</div><div style="margin-top:3px;font-size:10.5px;color:#cbd5e1">' + escapeHtml(getNearby500mSummary(e.lngLat.lng, e.lngLat.lat)) + '</div>' + (p.properties.exitHint ? '<div style="margin-top:3px;font-size:10.5px;color:#fde68a">🚪 ' + escapeHtml(p.properties.exitHint) + '</div>' : '')<button class="btn primary" style="margin-top:8px;padding:6px 10px;font-size:12px" onclick="setPinAsDestination(' + e.lngLat.lng + ',' + e.lngLat.lat + ',\'' + safeName + '\')">Route here</button>')
+    .addTo(map);
+});
+
+map.on('click', 'phase2-station-points', function(e) {
+  var p = e.features && e.features[0]; if (!p) return;
+  var safeName = escapeJsStr(escapeHtml(p.properties.name));
+  drawCatchmentRing(e.lngLat.lng, e.lngLat.lat, p.properties.name);
+  new maplibregl.Popup({ closeButton: true, offset: 12 })
+    .setLngLat(e.lngLat)
+    .setHTML('<strong>🟡 ' + escapeHtml(p.properties.name) + '</strong><div style="color:#fef08a;font-size:12px">' + escapeHtml(p.properties.tamil) + ' · ' + escapeHtml(p.properties.line) + '</div><button class="btn primary" style="margin-top:8px;padding:6px 10px;font-size:12px" onclick="setPinAsDestination(' + e.lngLat.lng + ',' + e.lngLat.lat + ',\'' + safeName + '\')">Route here</button>')
+    .addTo(map);
+});
+
+map.on('click', 'suburban-station-points', function(e) {
+  var p = e.features && e.features[0]; if (!p) return;
+  var safeName = escapeJsStr(escapeHtml(p.properties.name));
+  drawCatchmentRing(e.lngLat.lng, e.lngLat.lat, p.properties.name);
+  new maplibregl.Popup({ closeButton: true, offset: 12 })
+    .setLngLat(e.lngLat)
+    .setHTML('<strong>🚆 ' + escapeHtml(p.properties.name) + '</strong><div style="color:#f5d0fe;font-size:12px">' + escapeHtml(p.properties.tamil) + ' · ' + escapeHtml(p.properties.line) + '</div><button class="btn primary" style="margin-top:8px;padding:6px 10px;font-size:12px" onclick="setPinAsDestination(' + e.lngLat.lng + ',' + e.lngLat.lat + ',\'' + safeName + '\')">Route here</button>')
+    .addTo(map);
+});
+
+map.on('click', 'subway-points', function(e) {
+  var p = e.features && e.features[0]; if (!p) return;
+  new maplibregl.Popup({ closeButton: true, offset: 12 })
+    .setLngLat(e.lngLat)
+    .setHTML('<strong>⚠️ ' + escapeHtml(p.properties.name) + '</strong><div style="margin-top:4px;color:#ff7a5c;font-size:12px">' + escapeHtml(p.properties.risk) + '</div>')
+    .addTo(map);
+});
+
+map.on('click', 'essential-points', function(e) {
+  var p = e.features && e.features[0]; if (!p) return;
+  var safeName = escapeJsStr(escapeHtml(p.properties.name));
+  new maplibregl.Popup({ closeButton: true, offset: 12 })
+    .setLngLat(e.lngLat)
+    .setHTML('<strong>' + escapeHtml(p.properties.name) + '</strong><div style="margin-top:4px;color:#94a3b8">Type: ' + escapeHtml(p.properties.kind) + '</div><button class="btn primary" style="margin-top:8px;padding:6px 10px;font-size:12px" onclick="setPinAsDestination(' + e.lngLat.lng + ',' + e.lngLat.lat + ',\'' + safeName + '\')">Route here</button>')
+    .addTo(map);
+});
+
+map.on('click', function(e) {
+  var hits = map.queryRenderedFeatures(e.point, { layers: ['landmark-massing', 'essential-points', 'place-points', 'metro-station-points', 'phase2-station-points', 'suburban-station-points', 'subway-points'] });
+  if (hits && hits.length) return;
+  setPinAsDestination(e.lngLat.lng, e.lngLat.lat, 'Map pin');
+});
+
+function toggle3D() {
+  is3d = !is3d;
+  map.easeTo({ pitch: is3d ? 52 : 0, bearing: is3d ? -8 : 0, duration: 700 });
+  if (map.getLayer('city-buildings-3d')) map.setLayoutProperty('city-buildings-3d', 'visibility', is3d ? 'visible' : 'none');
+  var btn = document.getElementById('btn-3d');
+  if (btn) btn.textContent = is3d ? '3D' : '2D';
+  toast(is3d ? '3D view enabled' : '2D view enabled');
+}
+
+function locateUser() {
+  if (!navigator.geolocation) { toast('Geolocation unavailable'); return; }
+  navigator.geolocation.getCurrentPosition(function(p) {
+    map.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 15.5, pitch: is3d ? 55 : 0 });
+    toast('Centered on your location');
+  }, function() { toast('Location permission denied'); }, { enableHighAccuracy: false, maximumAge: 30000, timeout: 7000 });
+}
+
+function toggleRasterLayer(id, label, dockId) {
+  if (!map.getLayer(id)) return;
+  var visible = map.getLayoutProperty(id, 'visibility') !== 'none';
+  map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+  setDockState(dockId, !visible);
+  toast((visible ? 'Hidden ' : 'Showing ') + label);
+}
+
+function toggleHeat() { toggleRasterLayer('nasa-heat-layer', 'NASA Heat layer', 'dock-heat'); }
+function toggleVegetation() { toggleRasterLayer('nasa-vegetation-layer', 'NASA Greenery layer', 'dock-veg'); }
+function toggleNasa() { toggleRasterLayer('nasa-earth-layer', 'NASA Earth imagery', 'dock-nasa'); }
+
+function toggleMetro() {
+  var visible = map.getLayoutProperty('metro-blue', 'visibility') !== 'none';
+  ['metro-blue', 'metro-green', 'metro-station-points', 'metro-station-labels'].forEach(function(id) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+  });
+  setDockState('dock-metro', !visible);
+  toast(visible ? 'Metro hidden' : 'Metro visible');
+}
+
+function togglePhase2() {
+  var visible = map.getLayoutProperty('phase2-yellow-line', 'visibility') !== 'none';
+  ['phase2-yellow-line', 'phase2-station-points', 'phase2-station-labels'].forEach(function(id) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+  });
+  setDockState('dock-phase2', !visible);
+  toast(visible ? 'Metro Phase 2 hidden' : 'Metro Phase 2 visible');
+}
+
+function toggleSuburban() {
+  var visible = map.getLayoutProperty('suburban-south', 'visibility') !== 'none';
+  ['suburban-south', 'suburban-west', 'suburban-station-points', 'suburban-station-labels'].forEach(function(id) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+  });
+  setDockState('dock-suburban', !visible);
+  toast(visible ? 'Suburban rail hidden' : 'Suburban rail visible');
+}
+
+function toggleSubways() {
+  var visible = map.getLayoutProperty('subway-points', 'visibility') !== 'none';
+  ['subway-points', 'subway-labels'].forEach(function(id) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+  });
+  setDockState('dock-subways', !visible);
+  toast(visible ? 'Monsoon subways hidden' : 'Monsoon subways visible');
+}
+
+function toggleLandmarks() {
+  var visible = map.getLayoutProperty('landmark-massing', 'visibility') !== 'none';
+  ['landmark-massing', 'landmark-labels'].forEach(function(id) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+  });
+  setDockState('dock-landmarks', !visible);
+  toast(visible ? 'Landmarks hidden' : 'Landmarks visible');
+}
+
+function togglePlaces() {
+  var visible = map.getLayoutProperty('essential-points', 'visibility') !== 'none';
+  ['essential-points', 'essential-labels'].forEach(function(id) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'none' : 'visible');
+  });
+  setDockState('dock-essentials', !visible);
+  toast(visible ? 'Essentials hidden' : 'Essentials visible');
+}
+
+function resetLayers() {
+  if (stylizedMode) toggleStylizedMode();
+  ['nasa-heat-layer', 'nasa-vegetation-layer', 'nasa-earth-layer', 'metro-blue', 'metro-green', 'metro-station-points', 'metro-station-labels', 'phase2-yellow-line', 'phase2-station-points', 'phase2-station-labels', 'suburban-south', 'suburban-west', 'suburban-station-points', 'suburban-station-labels', 'subway-points', 'subway-labels', 'landmark-massing', 'landmark-labels', 'essential-points', 'essential-labels'].forEach(function(id) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+  });
+  ['dock-metro', 'dock-phase2', 'dock-suburban', 'dock-subways', 'dock-landmarks', 'dock-essentials', 'dock-heat', 'dock-veg', 'dock-nasa'].forEach(function(b) {
+    setDockState(b, false);
+  });
+  toast('All optional layers cleared');
+}
+
+function setHeatOpacity(v) { if (map.getLayer('nasa-heat-layer')) map.setPaintProperty('nasa-heat-layer', 'raster-opacity', Number(v)); }
+function setVegetationOpacity(v) { if (map.getLayer('nasa-vegetation-layer')) map.setPaintProperty('nasa-vegetation-layer', 'raster-opacity', Number(v)); }
+
+function toggleLanguage() {
+  lang = lang === 'en' ? 'ta' : 'en';
+  var badge = document.getElementById('hud-badge');
+  if (badge && !stylizedMode) badge.textContent = lang === 'ta' ? 'சென்னை · 3D நகர வழிகாட்டி' : 'CHENNAI · 3D CITY GUIDE';
+  if (map.getLayer('metro-station-labels')) map.setLayoutProperty('metro-station-labels', 'text-field', ['get', lang === 'ta' ? 'tamil' : 'name']);
+  if (map.getLayer('phase2-station-labels')) map.setLayoutProperty('phase2-station-labels', 'text-field', ['get', lang === 'ta' ? 'tamil' : 'name']);
+  if (map.getLayer('suburban-station-labels')) map.setLayoutProperty('suburban-station-labels', 'text-field', ['get', lang === 'ta' ? 'tamil' : 'name']);
+  if (map.getLayer('landmark-labels')) map.setLayoutProperty('landmark-labels', 'text-field', ['get', lang === 'ta' ? 'tamil' : 'name']);
+  toast(lang === 'ta' ? 'தமிழ் மொழி இயக்கப்பட்டது' : 'English mode enabled');
+}
+
+function renderRainBars(times, precips) {
+  var el = document.getElementById('rain-bars');
+  if (!el || !Array.isArray(precips)) return;
+  var sliceP = precips.slice(0, 8), sliceT = times.slice(0, 8);
+  var maxVal = Math.max.apply(null, sliceP.concat([2]));
+  el.innerHTML = sliceP.map(function(val, i) {
+    var pct = Math.max(6, Math.round((Number(val || 0) / maxVal) * 100));
+    var hr = (sliceT[i] || '').slice(11, 13) || '';
+    return '<div class="rain-col" title="' + hr + ':00 · ' + (val || 0) + ' mm"><div class="rain-bar" style="height:' + pct + '%"></div><div class="rain-lbl">' + hr + '</div></div>';
+  }).join('');
+}
+
+function loadLiveData(lat, lon) {
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&current=temperature_2m,relative_humidity_2m,precipitation&hourly=precipitation&timezone=Asia%2FKolkata')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var c = d.current || {};
+      var rainNow = Number(c.precipitation || 0);
+      var tempNow = Number(c.temperature_2m || 0);
+      var shieldTag = rainNow > 1 ? ' · ☔ Prefer Metro/AC bus' : (tempNow >= 36 ? ' · ☀️ Peak heat: hydrate' : '');
+      document.getElementById('weather-main').textContent = (c.temperature_2m ?? '--') + '°C · ' + (c.precipitation ?? '0') + 'mm';
+      document.getElementById('weather-sub').textContent = 'Humidity ' + (c.relative_humidity_2m ?? '--') + '%' + shieldTag;
+      if (d.hourly) renderRainBars(d.hourly.time || [], d.hourly.precipitation || []);
+    })
+    .catch(function() { document.getElementById('weather-sub').textContent = 'Offline'; });
+
+  fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' + lat.toFixed(4) + '&longitude=' + lon.toFixed(4) + '&current=pm2_5,pm10&timezone=Asia%2FKolkata')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var c = d.current || {};
+      document.getElementById('air-main').textContent = (c.pm2_5 ?? '--') + ' µg/m³';
+      document.getElementById('air-sub').textContent = 'PM10: ' + (c.pm10 ?? '--') + ' µg/m³';
+    })
+    .catch(function() { document.getElementById('air-sub').textContent = 'Offline'; });
+
+  fetch('https://marine-api.open-meteo.com/v1/marine?latitude=13.0500&longitude=80.3100&current=wave_height,wave_direction,sea_surface_temperature&timezone=Asia%2FKolkata')
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      var m = d.current || {};
+      var wEl = document.getElementById('marine-wave');
+      var dEl = document.getElementById('marine-dir');
+      var tEl = document.getElementById('marine-temp');
+      if (wEl) wEl.textContent = (m.wave_height ?? '--') + ' m';
+      if (dEl) dEl.textContent = 'Dir ' + (m.wave_direction ?? '--') + '°';
+      if (tEl) tEl.textContent = (m.sea_surface_temperature ?? '--') + '°C';
+    })
+    .catch(function() {});
+}
+
+
+var getOffAlertFired = false;
+
+function shareTripCard() {
+  var dest = points.to.coord;
+  var osmUrl = 'https://www.openstreetmap.org/?mlat=' + dest[1].toFixed(5) + '&mlon=' + dest[0].toFixed(5);
+  var msg = 'Explore Chennai Trip\nFrom: ' + points.from.name + '\nTo: ' + points.to.name + '\nDestination Map: ' + osmUrl;
+  if (navigator.share) {
+    navigator.share({ title: 'Explore Chennai Trip', text: msg, url: osmUrl }).catch(function() {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(msg).then(function() { toast('Trip link copied to clipboard'); });
+  } else {
+    toast('Share ready: ' + points.to.name);
+  }
+}
+
+function checkGetOffProximity(lng, lat) {
+  if (getOffAlertFired || !points.to || !points.to.coord) return;
+  var distM = haversineMeters(lng, lat, points.to.coord[0], points.to.coord[1]);
+  if (distM <= 400) {
+    getOffAlertFired = true;
+    try { if (navigator.vibrate) navigator.vibrate([250, 120, 250]); } catch (e) {}
+    if ('speechSynthesis' in window) {
+      var u = new SpeechSynthesisUtterance(
+        lang === 'ta'
+          ? (points.to.name + ' அருகில் வந்துவிட்டீர்கள், ' + distM + ' மீட்டர் தூரத்தில் உள்ளது')
+          : ('Approaching ' + points.to.name + ' in ' + distM + ' meters')
+      );
+      u.lang = lang === 'ta' ? 'ta-IN' : 'en-IN';
+      window.speechSynthesis.speak(u);
+    }
+    toast('🔔 Get-off alert: ' + distM + 'm from ' + points.to.name);
+  }
+}
+
+function speakRoute() {
+  if (!('speechSynthesis' in window)) { toast('Voice guidance unavailable'); return; }
+  var mode = (document.getElementById('route-mode') || {}).value || 'driving';
+  var text = (lang === 'ta' ? 'சென்னை வழி. ' : 'Chennai route. ') + points.from.name + ' to ' + points.to.name + ' by ' + mode + '.';
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  toast('Speaking route');
+}
+
+function saveCurrentRoute() {
+  var item = { from: points.from, to: points.to, mode: (document.getElementById('route-mode') || {}).value || 'driving', savedAt: new Date().toISOString() };
+  var list = JSON.parse(localStorage.getItem('exploreChennaiSavedRoutes') || '[]');
+  list.unshift(item);
+  localStorage.setItem('exploreChennaiSavedRoutes', JSON.stringify(list.slice(0, 8)));
+  renderSavedRoutes();
+  toast('Route saved');
+}
+
+function renderSavedRoutes() {
+  var el = document.getElementById('saved-routes'); if (!el) return;
+  var list = JSON.parse(localStorage.getItem('exploreChennaiSavedRoutes') || '[]');
+  el.innerHTML = list.length ? '<div style="color:var(--muted);font-weight:600;margin-bottom:4px">SAVED ROUTES</div>' + list.slice(0, 4).map(function(x, i) {
+    return '<div style="padding:4px 0;cursor:pointer;color:var(--lime)" onclick="loadSavedRoute(' + i + ')">→ ' + escapeHtml(x.from.name) + ' to ' + escapeHtml(x.to.name) + '</div>';
+  }).join('') : '';
+  window._savedRoutes = list;
+}
+
+function loadSavedRoute(i) {
+  var x = (window._savedRoutes || [])[i]; if (!x) return;
+  points.from = x.from; points.to = x.to;
+  document.getElementById('from').value = x.from.name;
+  document.getElementById('to').value = x.to.name;
+  document.getElementById('route-mode').value = x.mode;
+  updatePlaces();
+  planRoute();
+}
+
+var recording = false, waypoints = [];
+function updateNotebookStatus() {
+  var el = document.getElementById('notebook-status');
+  if (el) el.textContent = (recording ? 'Recording active · ' : '') + waypoints.length + ' waypoint(s) stored locally';
+}
+function toggleRecording() {
+  recording = !recording;
+  var btn = document.getElementById('recordBtn');
+  if (btn) btn.textContent = recording ? '■ Stop' : '● Record';
+  if (recording) { waypoints.push(points.from.coord); toast('Route recording started'); }
+  else { waypoints.push(points.to.coord); toast('Route recording stopped'); }
+  updateNotebookStatus();
+}
+function addWaypoint() {
+  var c = map.getCenter();
+  waypoints.push([Number(c.lng.toFixed(5)), Number(c.lat.toFixed(5))]);
+  updateNotebookStatus();
+  toast('Waypoint added at map center');
+}
+function exportRouteGpx() {
+  var pts = waypoints.length >= 2 ? waypoints : (lastRouteCoords.length ? lastRouteCoords : [points.from.coord, points.to.coord]);
+  var xml = '<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="Explore Chennai"><trk><name>' + escapeHtml(points.from.name + ' to ' + points.to.name) + '</name><trkseg>' +
+    pts.map(function(p) { return '<trkpt lat="' + p[1] + '" lon="' + p[0] + '"></trkpt>'; }).join('') +
+    '</trkseg></trk></gpx>';
+  var blob = new Blob([xml], { type: 'application/gpx+xml' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'explore-chennai-route.gpx';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('GPX route exported');
+}
+function importGpx(event) {
+  var file = event.target.files && event.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    var matches = String(reader.result).match(/<trkpt[^>]*lat="([^"]+)"[^>]*lon="([^"]+)"/g) || [];
+    var coords = matches.map(function(m) {
+      return [Number(m.match(/lon="([^"]+)/)[1]), Number(m.match(/lat="([^"]+)/)[1])];
+    });
+    if (coords.length >= 2 && map.getSource('route')) {
+      waypoints = coords;
+      map.getSource('route').setData({ type: 'Feature', geometry: { type: 'LineString', coordinates: coords } });
+      map.flyTo({ center: coords[0], zoom: 13.5 });
+      updateNotebookStatus();
+      toast('Imported ' + coords.length + ' GPX points');
+    } else {
+      toast('No valid trackpoints found in GPX');
+    }
+  };
+  reader.readAsText(file);
+}
+
+var animTimer = null, animRunning = false, animStepIndex = 0, animPath = [], gpsWatchId = null, localLiveTrack = [];
+function getVehicleLabel() {
+  var v = (document.getElementById('anim-vehicle') || {}).value || 'gps';
+  if (v === 'gps') return '📱 You (Local GPS)';
+  if (v === 'train') return '🚆 Train';
+  if (v === 'bike') return '🏍️ Bike';
+  if (v === 'walk') return '🚶 Walk';
+  return '🚗 Car';
+}
+function getVehicleColor() {
+  var v = (document.getElementById('anim-vehicle') || {}).value || 'gps';
+  if (v === 'gps') return '#22d3ee';
+  if (v === 'train') return '#38bdf8';
+  if (v === 'bike') return '#c7f34b';
+  if (v === 'walk') return '#ff7a5c';
+  return '#facc15';
+}
+function handleVehicleModeChange() {
+  stopJourneyAnimation();
+  updateVehicleBadge();
+  var v = (document.getElementById('anim-vehicle') || {}).value || 'gps';
+  var el = document.getElementById('anim-progress-text');
+  if (el) el.textContent = (v === 'gps') ? 'Local mobile GPS mode ready (stays on device).' : getVehicleLabel() + ' preview ready.';
+}
+function buildInterpolatedPath(rawCoords) {
+  var base = (Array.isArray(rawCoords) && rawCoords.length >= 2) ? rawCoords : [points.from.coord, points.to.coord];
+  var dense = [];
+  for (var i = 0; i < base.length - 1; i++) {
+    var p0 = base[i], p1 = base[i + 1];
+    for (var s = 0; s < 8; s++) {
+      var t = s / 8;
+      dense.push([p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t]);
+    }
+  }
+  dense.push(base[base.length - 1]);
+  return dense;
+}
+function updateVehicleBadge() {
+  var vLabel = getVehicleLabel(), vColor = getVehicleColor();
+  if (map.getLayer('journey-vehicle-dot')) {
+    map.setPaintProperty('journey-vehicle-dot', 'circle-color', vColor);
+    map.setPaintProperty('journey-vehicle-halo', 'circle-color', vColor);
+  }
+  var src = map.getSource('journey-vehicle');
+  if (src && animPath.length) {
+    var pt = animPath[Math.min(animStepIndex, animPath.length - 1)];
+    src.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { title: vLabel }, geometry: { type: 'Point', coordinates: pt } }] });
+  }
+}
+function setVehicleAt(coord) {
+  var src = map.getSource('journey-vehicle');
+  if (!src || !coord) return;
+  src.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { title: getVehicleLabel() }, geometry: { type: 'Point', coordinates: coord } }] });
+}
+function stopJourneyAnimation() {
+  animRunning = false;
+  if (animTimer) { clearInterval(animTimer); animTimer = null; }
+  if (gpsWatchId !== null && navigator.geolocation && navigator.geolocation.clearWatch) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+  }
+  var btn = document.getElementById('anim-play-btn');
+  if (btn) btn.textContent = '▶ Start Journey';
+}
+function resetJourneyAnimation() {
+  stopJourneyAnimation();
+  animStepIndex = 0;
+  localLiveTrack = [];
+  var startCoord = (lastRouteCoords && lastRouteCoords.length) ? lastRouteCoords[0] : points.from.coord;
+  setVehicleAt(startCoord);
+  var el = document.getElementById('anim-progress-text');
+  if (el) el.textContent = 'Journey reset at ' + points.from.name + '.';
+}
+function toggleJourneyAnimation() {
+  if (animRunning) { stopJourneyAnimation(); toast('Journey paused'); return; }
+  var veh = (document.getElementById('anim-vehicle') || {}).value || 'gps';
+  var btn = document.getElementById('anim-play-btn');
+  var progEl = document.getElementById('anim-progress-text');
+
+  if (veh === 'gps') {
+    if (!navigator.geolocation) { toast('Mobile GPS unavailable on this device'); return; }
+    animRunning = true;
+    updateVehicleBadge();
+    if (btn) btn.textContent = '⏹ Stop GPS';
+    if (progEl) progEl.textContent = 'Waiting for local mobile GPS fix…';
+    getOffAlertFired = false;
+    var pwrMode = (document.getElementById('gps-power-mode') || {}).value || 'balanced';
+    var highAcc = (pwrMode === 'high');
+    var maxAgeMs = (pwrMode === 'battery') ? 15000 : (pwrMode === 'high' ? 1000 : 4000);
+    gpsWatchId = navigator.geolocation.watchPosition(
+      function(pos) {
+        if (!animRunning) return;
+        var lat = pos.coords.latitude, lng = pos.coords.longitude, acc = Math.round(pos.coords.accuracy || 0);
+        var speedKmh = pos.coords.speed ? (pos.coords.speed * 3.6).toFixed(1) : '0.0';
+        var coord = [lng, lat];
+        localLiveTrack.push(coord);
+        waypoints = localLiveTrack.slice();
+        setVehicleAt(coord);
+        checkGetOffProximity(lng, lat);
+        map.panTo(coord, { duration: 250 });
+        if (progEl) progEl.textContent = '📱 Local GPS (' + pwrMode + ') · ' + lat.toFixed(4) + ', ' + lng.toFixed(4) + ' · ' + speedKmh + ' km/h (±' + acc + 'm)';
+      },
+      function() { stopJourneyAnimation(); if (progEl) progEl.textContent = 'GPS permission denied.'; },
+      { enableHighAccuracy: highAcc, maximumAge: maxAgeMs, timeout: 12000 }
+    );
+    return;
+  }
+
+  var sourceCoords = (veh === 'train' && metroLines[0]) ? metroLines[0].coordinates : lastRouteCoords;
+  animPath = buildInterpolatedPath(sourceCoords);
+  if (animStepIndex >= animPath.length - 1) animStepIndex = 0;
+  animRunning = true;
+  updateVehicleBadge();
+  if (btn) btn.textContent = '⏸ Pause';
+  animTimer = setInterval(function() {
+    if (!animRunning) return;
+    animStepIndex++;
+    if (animStepIndex >= animPath.length) {
+      animStepIndex = animPath.length - 1;
+      setVehicleAt(animPath[animStepIndex]);
+      if (progEl) progEl.textContent = getVehicleLabel() + ' arrived at ' + points.to.name + ' (100%)';
+      stopJourneyAnimation();
+      return;
+    }
+    var pt = animPath[animStepIndex];
+    setVehicleAt(pt);
+    var pct = Math.round((animStepIndex / (animPath.length - 1)) * 100);
+    if (progEl) progEl.textContent = getVehicleLabel() + ' en route to ' + points.to.name + ' · ' + pct + '%';
+    if (pct === 50 && 'speechSynthesis' in window) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(lang === 'ta' ? 'பாதி தூரம் கடந்துவிட்டீர்கள்' : 'Halfway to ' + points.to.name)); }
+    map.panTo(pt, { duration: 110 });
+  }, 120);
+}
+
+function toast(m) {
+  var t = document.getElementById('toast');
+  t.textContent = m;
+  t.style.display = 'block';
+  clearTimeout(window._toast);
+  window._toast = setTimeout(function() { t.style.display = 'none'; }, 2400);
+}
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./service-worker.js').catch(function() {});
+}
+</script>
+</body>
+</html>
